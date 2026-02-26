@@ -1,6 +1,6 @@
 const canvas = document.getElementById("gameBoard");
 const ctx = canvas.getContext("2d");
-
+let gameOver = false;
 const ROW = 20; // 20 hàng
 const COL = 10; // 10 cột
 const SQ = 30;  // Kích thước 1 ô vuông
@@ -205,6 +205,7 @@ function lock() {
 
 // Điều khiển bàn phím (Nâng cấp vẽ lại Board thay vì clearBoard)
 document.addEventListener("keydown", function(event) {
+    if (gameOver) return;
     if (event.key === "ArrowLeft" && !collision(pieceX - 1, pieceY, piece)) {
         pieceX--; 
     } else if (event.key === "ArrowRight" && !collision(pieceX + 1, pieceY, piece)) {
@@ -221,13 +222,25 @@ document.addEventListener("keydown", function(event) {
 
 // Cập nhật lại hàm rơi xuống
 function drop() {
-    // Nếu có thể rớt xuống thì rớt
+    if (gameOver) return; // Nếu game over rồi thì ngưng rơi
+
     if (!collision(pieceX, pieceY + 1, piece)) {
         pieceY++; 
     } else {
-        // NẾU KHÔNG THỂ RỚT ĐƯỢC NỮA:
-        lock(); // 1. Đổ bê tông!
-        generateRandomPiece(); // 2. Tạo viên gạch mới rơi xuống
+        lock(); // 1. Đổ bê tông
+        generateRandomPiece(); // 2. Sinh khối mới
+
+        // 3. KIỂM TRA GAME OVER NGAY LẬP TỨC
+        // Nếu khối mới sinh ra mà đã đụng luôn vào đống gạch cũ -> Chết!
+        if (collision(pieceX, pieceY, piece)) {
+            drawBoard(); 
+            drawPiece(piece, pieceX, pieceY, color); // Vẽ nốt viên cuối
+            
+            alert("GAME OVER NHÁ EM TRAI! TRÌNH CÒN NON LẮM =)))");
+            clearInterval(gameInterval); // Dừng vòng lặp thời gian
+            gameOver = true; // Bật công tắc kết thúc game
+            return; // Dừng hàm lại ngay
+        }
     }
 
     drawBoard(); 
