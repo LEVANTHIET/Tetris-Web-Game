@@ -219,6 +219,55 @@
             color: #ccc;
         }
 
+        /* Custom Alert Box */
+        .custom-alert-box {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: rgba(0, 0, 0, 0.9);
+            border: 2px solid var(--neon-red);
+            box-shadow: 0 0 15px var(--neon-red), inset 0 0 10px var(--neon-red);
+            padding: 15px 20px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-radius: 5px;
+            font-family: 'Press Start 2P', cursive;
+            color: #fff;
+            max-width: 350px;
+        }
+
+        .custom-alert-icon {
+            color: var(--neon-red);
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px var(--neon-red);
+        }
+
+        .custom-alert-message {
+            flex-grow: 1;
+            font-size: 0.6rem;
+            line-height: 1.5;
+        }
+
+        .custom-alert-close {
+            background: transparent;
+            border: none;
+            color: var(--neon-red);
+            font-family: inherit;
+            font-size: 1rem;
+            cursor: pointer;
+            text-shadow: 0 0 5px var(--neon-red);
+            transition: 0.3s;
+            padding: 5px;
+        }
+
+        .custom-alert-close:hover {
+            color: #fff;
+            text-shadow: 0 0 15px var(--neon-red);
+        }
+
+
         .game-board {
             width: 300px;
             height: 600px;
@@ -390,6 +439,11 @@
             <button class="btn-red">Play Again</button>
             <button id="btnHome" class="btn-purple">Home</button>
         </div>
+    </div>
+    <div id="customAlertBox" class="custom-alert-box hidden">
+        <span class="custom-alert-icon">✖</span>
+        <span id="customAlertMessage" class="custom-alert-message">Error message will appear here</span>
+        <button id="customAlertClose" class="custom-alert-close">OK</button>
     </div>
 
     <script type="module" src="firebase-config.js"></script>

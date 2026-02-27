@@ -1,9 +1,10 @@
 import { auth } from "./firebase-config.js";
 import {
-     createUserWithEmailAndPassword, 
-     signInWithEmailAndPassword, 
-     onAuthStateChanged, 
-     sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    onAuthStateChanged,
+    sendPasswordResetEmail
+} from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 
 // --- XÓA CÁC ID CŨ (emailInput, passwordInput) VÀ THAY BẰNG DÀN ID MỚI NÀY ---
 
@@ -20,28 +21,52 @@ const btnSignUp = document.getElementById("btnSignUp");
 
 const btnForgotPassword = document.getElementById("btnForgotPassword");
 
-btnSignUp.addEventListener("click", function () {
-    const email = registerEmail.value;
-    const password = registerPassword.value;
+// --- XỬ LÝ ĐĂNG KÝ (SIGN UP) ---
+if (btnSignUp) {
+    btnSignUp.addEventListener("click", () => {
+        const email = registerEmail.value;
+        const password = registerPassword.value;
+        const confirmPassword = registerConfirmPassword.value;
+        const username = registerUsername.value; // Lấy sẵn username để lát nữa dùng
 
-    if (email === "" || password === "") {
-        alert("Em phải nhập đủ Email và Mật khẩu nhé!");
-        return;
-    }
+        // 1. CHỐT CHẶN 1: KIỂM TRA RỖNG (Phải đặt lên đầu tiên)
+        if (!username || !email || !password || !confirmPassword) {
+            window.showError("Please fill in all details: Username, Email, Password, and Confirm Password!");
+            return; // Dừng lại ngay nếu thiếu thông tin
+        }
 
-    createUserWithEmailAndPassword(auth, email, password)
-        .then((userCredential) => {
-            const user = userCredential.user;
-            console.log("Thông tin user:", user);
-            if (typeof window.showGameScreen === "function") {
-                window.showGameScreen();
-            }
-        })
-        .catch((error) => {
-            const errorMessage = error.message;
-            alert("Lỗi rồi em ơi: " + errorMessage);
-        });
-});
+        // 2. CHỐT CHẶN 2: KIỂM TRA MẬT KHẨU KHỚP NHAU
+        if (password !== confirmPassword) {
+            window.showError("Passwords do not match. Please try again!");
+            registerConfirmPassword.value = ''; // Xóa ô verify cho user nhập lại
+            return;
+        }
+
+        // 2. QUA CỬA THÀNH CÔNG -> GỌI FIREBASE TẠO TÀI KHOẢN
+        createUserWithEmailAndPassword(auth, email, password)
+            .then((userCredential) => {
+                const user = userCredential.user;
+                console.log("Tạo tài khoản thành công:", user);
+                window.showIntroScreen(); // Đá thẳng vào Intro sau khi đăng ký thành công
+
+                // Reset form cho đẹp
+                registerEmail.value = '';
+                registerPassword.value = '';
+                registerConfirmPassword.value = '';
+                registerUsername.value = '';
+
+                // Tự động lật về bảng Sign In
+                document.getElementById('signUpPanel').classList.add('hidden');
+                document.getElementById('signInPanel').classList.remove('hidden');
+            })
+            .catch((error) => {
+                // Gọi cái hàm mà thằng Antigravity vừa tạo trong ui.js
+                if (typeof window.showError === 'function') {
+                    window.showError("System error: " + error.message);
+                }
+            });
+    });
+}
 
 // Cài đặt biến toàn cục để file ui.js biết user đã login chưa
 window.isLoggedIn = false;
@@ -65,7 +90,7 @@ btnSignIn.addEventListener("click", function () {
     const password = passwordInput.value;
 
     if (email === "" || password === "") {
-        alert("Em phải nhập đủ Email và Mật khẩu nhé!");
+        window.showError("Please enter your Email and Password to login!");
         return;
     }
 
@@ -79,7 +104,7 @@ btnSignIn.addEventListener("click", function () {
         })
         .catch((error) => {
             const errorMessage = error.message;
-            alert("Lỗi rồi em ơi: " + errorMessage);
+            window.showError("Login error: " + errorMessage);
         });
 });
 
@@ -88,17 +113,17 @@ if (btnForgotPassword) {
     btnForgotPassword.addEventListener("click", () => {
         const email = emailInput.value;
         if (!email) {
-            alert("Vui lòng gõ Email của bạn vào ô bên trên rồi mới bấm Quên Mật Khẩu nhé!");
+            window.showError("Please enter your Email in the box above before clicking Forgot Password!");
             return;
         }
 
         // Gọi hàm của Firebase
         sendPasswordResetEmail(auth, email)
             .then(() => {
-                alert("Thành công! Hệ thống đã gửi link đổi mật khẩu vào email: " + email);
+                window.showSuccess("Success! A password reset link has been sent to your email: " + email);
             })
             .catch((error) => {
-                alert("Lỗi gửi email: " + error.message);
+                window.showError("Error sending email: " + error.message);
             });
     });
 }

@@ -21,7 +21,7 @@ let currentDropSpeed = 500; // Tốc độ mặc định
 let isExtremeMode = false;  // Cờ đánh dấu chế độ địa ngục
 
 // Hàm để UI truyền lệnh thay đổi chế độ vào Game
-window.setGameMode = function(speed, extremeFlag) {
+window.setGameMode = function (speed, extremeFlag) {
     currentDropSpeed = speed;
     isExtremeMode = extremeFlag;
 };
@@ -125,10 +125,10 @@ function generateRandomPiece() {
 // --- HÀM NÂNG CẤP: VẼ KHỐI NEXT CĂN GIỮA TUYỆT ĐỐI ---
 function drawNextPiece() {
     // Dọn dẹp bảng nhỏ
-    nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height); 
+    nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
 
     // Tính toán khoảng cách để căn giữa
-    let pieceSize = nextPiece.length * SQ; 
+    let pieceSize = nextPiece.length * SQ;
     let offsetX = (nextCanvas.width - pieceSize) / 2;
     let offsetY = (nextCanvas.height - pieceSize) / 2;
 
@@ -197,7 +197,7 @@ function lock() {
             if (piece[r][c] === 0) continue;
 
             if (pieceY + r < 0) {
-                alert("GAME OVER NHÁ EM TRAI!");
+                alert("GAME OVER!");
                 clearInterval(gameInterval);
                 return;
             }
@@ -233,7 +233,7 @@ function lock() {
             clearSound.play();
             let pointsEarned = 100 * Math.pow(2, linesCleared - 1);
             score += pointsEarned;
-            
+
             document.getElementById("scoreDisplay").innerText = score;
         }
     }
@@ -304,10 +304,10 @@ async function loadBestScore() {
 // 2. Hàm kiểm tra và lưu điểm lên mây khi Game Over
 async function updateBestScore(currentScore) {
     const user = auth.currentUser;
-    if (!user) return; 
+    if (!user) return;
 
-    const userRef = doc(db, "users", user.uid); 
-    
+    const userRef = doc(db, "users", user.uid);
+
     try {
         const docSnap = await getDoc(userRef);
         let dbBestScore = 0;
@@ -318,11 +318,11 @@ async function updateBestScore(currentScore) {
 
         // So sánh: Nếu phá kỷ lục thì mới lưu lên mây!
         if (currentScore > dbBestScore) {
-            await setDoc(userRef, { 
-                email: user.email, 
-                bestScore: currentScore 
+            await setDoc(userRef, {
+                email: user.email,
+                bestScore: currentScore
             }, { merge: true }); // merge: true để giữ lại các thông tin khác
-            
+
             bestScore = currentScore; // Cập nhật biến
         } else {
             bestScore = dbBestScore;
@@ -332,8 +332,14 @@ async function updateBestScore(currentScore) {
         document.getElementById("bestScoreDisplay").innerText = bestScore;
 
     } catch (error) {
-        console.error("Lỗi kết nối máy chủ điểm:", error);
-    }
+        // Gọi cái hàm mà thằng Antigravity vừa tạo trong ui.js
+        if (typeof window.showError === 'function') {
+            window.showError("System error: " + error.message);
+        } else {
+            // Phòng hờ ui.js lỗi thì vẫn dùng alert cũ
+            alert("System error: " + error.message);
+        }
+    };
 }
 
 let gameInterval;
@@ -355,7 +361,7 @@ window.startTetrisGame = function () {
     const nextCanvas = document.getElementById("nextBoard");
     if (nextCanvas) {
         // Dùng opacity = 0 để làm nó trong suốt (tàng hình) nhưng vẫn giữ nguyên vị trí, không làm méo UI
-        nextCanvas.style.opacity = isExtremeMode ? "0" : "1"; 
+        nextCanvas.style.opacity = isExtremeMode ? "0" : "1";
     }
     // Bật nhạc nền xập xình
     bgmMusic.volume = 0.5; // Chỉnh âm lượng 50% cho khỏi chói tai

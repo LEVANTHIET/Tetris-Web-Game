@@ -11,10 +11,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- LẤY ID CÁC BẢNG AUTH MỚI ---
     const signInPanel = document.getElementById('signInPanel');
     const signUpPanel = document.getElementById('signUpPanel');
+    const registerConfirmPassword = document.getElementById('registerConfirmPassword');
+    const btnSignUp = document.getElementById('btnSignUp');
+    const btnSignIn = document.getElementById('btnSignIn');
+    const btnForgotPassword = document.getElementById('btnForgotPassword');
     const linkToSignUp = document.getElementById('linkToSignUp');
     const linkToSignIn = document.getElementById('linkToSignIn');
 
-        // Các nút bấm
+    // Các nút bấm
     const btnEasy = document.getElementById('btnEasy');
     const btnNormal = document.getElementById('btnNormal');
     const btnHard = document.getElementById('btnHard');
@@ -25,6 +29,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnPlayAgain = document.querySelector('.btn-red');
     const startSound = document.getElementById('startSound');
     const standbyMusic = document.getElementById('standbySound');
+
+    // --- CUSTOM ALERT BOX ELEMENTS ---
+    const customAlertBox = document.getElementById('customAlertBox');
+    const customAlertMessage = document.getElementById('customAlertMessage');
+    const customAlertClose = document.getElementById('customAlertClose');
+
 
     // --- LOGIC LẬT BẢNG QUA LẠI ---
     if (linkToSignUp) {
@@ -80,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnNavAuth.addEventListener('click', () => {
             if (typeof playClickSound === 'function') playClickSound();
             if (window.isLoggedIn) {
-                alert("Tính năng Profile sẽ được phát triển ở Level 5!");
+                alert("Profile feature will be available in Level 5!");
             } else {
                 hideAllScreens();
                 authScreen.classList.remove('hidden');
@@ -91,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnNewGame) {
         btnNewGame.addEventListener('click', () => {
             if (typeof playClickSound === 'function') playClickSound();
-            
+
             if (window.isLoggedIn) {
                 // Đã đăng nhập -> Bật nhạc chờ & Cho vào chọn Mode
                 if (standbyMusic) {
@@ -101,7 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (typeof window.showModeScreen === 'function') window.showModeScreen();
             } else {
                 // Chưa đăng nhập -> Hiện Alert và đá sang màn hình Login
-                alert("CẢNH BÁO TỪ HỆ THỐNG: Vui lòng Đăng Nhập trước khi vào chơi Game nhé!");
+                alert("SYSTEM WARNING: Please Login before playing the game!");
                 hideAllScreens();
                 authScreen.classList.remove('hidden');
             }
@@ -131,6 +141,42 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.showGameScreen();
             }
             playClickSound();
+        });
+    }
+
+    if (btnSignUp) {
+        btnSignUp.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (typeof window.signUp === 'function') window.signUp();
+        });
+    }
+
+    if (btnSignIn) {
+        btnSignIn.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (typeof window.signIn === 'function') window.signIn();
+        });
+    }
+
+    if (btnForgotPassword) {
+        btnForgotPassword.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (typeof window.forgotPassword === 'function') window.forgotPassword();
+        });
+    }
+
+    // --- CUSTOM ERROR MESSAGE LOGIC ---
+    window.showError = function (message) {
+        if (customAlertMessage && customAlertBox) {
+            customAlertMessage.textContent = message;
+            customAlertBox.classList.remove('hidden');
+        }
+    };
+
+    if (customAlertClose) {
+        customAlertClose.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            customAlertBox.classList.add('hidden');
         });
     }
 
