@@ -15,7 +15,9 @@ const ROW = 20;
 const COL = 10;
 const SQ = 30;
 const VACANT = "#ecf0f1";
-
+// --- CODE MỚI: BIẾN CHO TIMER ---
+let timeElapsed = 0; // Đếm số giây đã trôi qua
+let timerInterval;   // Bộ đếm nhịp đồng hồ
 // --- HỆ THỐNG ĐỘ KHÓ ---
 let currentDropSpeed = 500; // Tốc độ mặc định
 let isExtremeMode = false;  // Cờ đánh dấu chế độ địa ngục
@@ -199,6 +201,7 @@ function lock() {
             if (pieceY + r < 0) {
                 alert("GAME OVER!");
                 clearInterval(gameInterval);
+                clearInterval(timerInterval);
                 return;
             }
 
@@ -268,12 +271,13 @@ function drop() {
             drawBoard();
             drawPiece(piece, pieceX, pieceY, color);
             clearInterval(gameInterval);
+            clearInterval(timerInterval);
             gameOver = true;
             bgmMusic.pause();
             gameOverSound.currentTime = 0;
             gameOverSound.play();
             document.getElementById("finalScoreDisplay").innerText = score;
-            updateBestScore(score);
+            updateBestScore(score, timeElapsed); // Gửi cả điểm số và thời gian đã chơi lên Firebase
             if (typeof window.showGameOverScreen === "function") {
                 window.showGameOverScreen();
             }
@@ -302,44 +306,46 @@ async function loadBestScore() {
 }
 
 // 2. Hàm kiểm tra và lưu điểm lên mây khi Game Over
-async function updateBestScore(currentScore) {
+// Thay đổi tham số nhận vào
+// Thay đổi tham số nhận vào
+async function updateBestScore(currentScore, currentTime) {
     const user = auth.currentUser;
-    if (!user) return;
+    if (!user) return; 
 
-    const userRef = doc(db, "users", user.uid);
-
+    const userRef = doc(db, "users", user.uid); 
+    
     try {
         const docSnap = await getDoc(userRef);
         let dbBestScore = 0;
+        let dbBestTime = 0; // Biến mới lưu kỷ lục thời gian
 
         if (docSnap.exists()) {
             dbBestScore = docSnap.data().bestScore || 0;
+            dbBestTime = docSnap.data().bestTime || 0;
         }
 
-        // So sánh: Nếu phá kỷ lục thì mới lưu lên mây!
-        if (currentScore > dbBestScore) {
-            await setDoc(userRef, {
-                email: user.email,
-                bestScore: currentScore
-            }, { merge: true }); // merge: true để giữ lại các thông tin khác
+        // Lọc kỷ lục: Lấy cái cao hơn giữa hiện tại và trên Database
+        let newBestScore = Math.max(currentScore, dbBestScore);
+        let newBestTime = Math.max(currentTime, dbBestTime);
 
-            bestScore = currentScore; // Cập nhật biến
-        } else {
-            bestScore = dbBestScore;
-        }
-
-        // In kỷ lục ra màn hình
+        // Bắn lên Firestore
+        await setDoc(userRef, { 
+            email: user.email, 
+            bestScore: newBestScore,
+            bestTime: newBestTime // Lưu thêm trường thời gian
+        }, { merge: true }); 
+        
+        bestScore = newBestScore;
         document.getElementById("bestScoreDisplay").innerText = bestScore;
+        
+        // (Tùy chọn) Em có thể in bestTime ra console để kiểm tra
+        console.log(`Kỷ lục điểm: ${bestScore} | Kỷ lục thời gian: ${newBestTime} giây`);
 
-    } catch (error) {
-        // Gọi cái hàm mà thằng Antigravity vừa tạo trong ui.js
+    } catch(error) {
         if (typeof window.showError === 'function') {
-            window.showError("System error: " + error.message);
-        } else {
-            // Phòng hờ ui.js lỗi thì vẫn dùng alert cũ
-            alert("System error: " + error.message);
+            window.showError("Lỗi hệ thống lưu điểm: " + error.message);
         }
-    };
+    }
 }
 
 let gameInterval;
@@ -348,6 +354,17 @@ window.startTetrisGame = function () {
     gameOver = false;
     score = 0;
     document.getElementById("scoreDisplay").innerText = score;
+    timeElapsed = 0;
+    document.getElementById("timerDisplay").innerText = "00:00";
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        if (!gameOver) {
+            timeElapsed++;
+            let minutes = String(Math.floor(timeElapsed / 60)).padStart(2, '0');
+            let seconds = String(timeElapsed % 60).padStart(2, '0');
+            document.getElementById("timerDisplay").innerText = `${minutes}:${seconds}`;
+        }
+    }, 1000);
     loadBestScore(); // Tải điểm cao nhất của user về khi bắt đầu chơi
     for (let r = 0; r < ROW; r++) {
         for (let c = 0; c < COL; c++) {
