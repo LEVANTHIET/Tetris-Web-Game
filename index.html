@@ -295,24 +295,43 @@
     <audio id="standbySound" loop src="sfx/standby.mp3"></audio>
 
     <div id="introScreen" class="screen">
+        <div style="position: absolute; top: 20px; right: 20px; z-index: 20;">
+            <button id="btnNavAuth"
+                style="font-size: 0.6rem; padding: 10px 15px; border-color: var(--neon-purple); box-shadow: 0 0 10px var(--neon-purple);">SIGN
+                IN</button>
+        </div>
+
         <h1>TETRIS</h1>
-        <div>
-            <button id="btnNewGame">New Game</button>
-            <button class="btn-purple">Leaderboard</button>
+        <div style="display: flex; flex-direction: column; gap: 15px; width: 300px;">
+            <button id="btnNewGame" style="width: 100%;">New Game</button>
+            <button id="btnLeaderboard" class="btn-purple" style="width: 100%;">Leaderboard</button>
         </div>
     </div>
 
     <div id="authScreen" class="screen hidden">
-        <div class="auth-panel">
+
+        <div id="signInPanel" class="auth-panel">
             <h2 class="glow-purple">SYSTEM LOGIN</h2>
-            <input type="email" id="emailInput" placeholder="Email">
-            <input type="password" id="passwordInput" placeholder="Password">
-            <div style="display: flex; gap: 10px;">
-                <button id="btnSignIn" class="btn-purple">Sign In</button>
-                <button id="btnSignUp">Sign Up</button>
-            </div>
-            <a class="link">Forgot Password?</a>
+            <input type="text" id="loginEmail" placeholder="Email (or Username)">
+            <input type="password" id="loginPassword" placeholder="Password">
+            <button id="btnSignIn" class="btn-purple" style="width: 100%;">Sign In</button>
+            <a id="btnForgotPassword" class="link">Forgot Password?</a>
+            <a id="linkToSignUp" class="link" style="margin-top: 15px; color: #fff;">Don't have any account? Sign Up</a>
         </div>
+
+        <div id="signUpPanel" class="auth-panel hidden">
+            <h2 class="glow-cyan">CREATE ACCOUNT</h2>
+            <input type="text" id="registerUsername" placeholder="Username (optional)">
+            <input type="email" id="registerEmail" placeholder="Email">
+            <input type="password" id="registerPassword" placeholder="Password">
+            <input type="password" id="registerConfirmPassword" placeholder="Confirm Password">
+            <button id="btnSignUp"
+                style="width: 100%; border-color: var(--neon-cyan); box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);">Sign
+                Up</button>
+            <a id="linkToSignIn" class="link" style="margin-top: 15px; color: #fff;">Already have an account? Sign
+                In</a>
+        </div>
+
     </div>
 
     <div id="modeScreen" class="screen hidden">

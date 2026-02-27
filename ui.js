@@ -8,11 +8,40 @@ document.addEventListener('DOMContentLoaded', () => {
     const gameOverScreen = document.getElementById('gameOverScreen');
     const modeScreen = document.getElementById('modeScreen');
 
-    // Các nút bấm
+    // --- LẤY ID CÁC BẢNG AUTH MỚI ---
+    const signInPanel = document.getElementById('signInPanel');
+    const signUpPanel = document.getElementById('signUpPanel');
+    const linkToSignUp = document.getElementById('linkToSignUp');
+    const linkToSignIn = document.getElementById('linkToSignIn');
+
+        // Các nút bấm
     const btnEasy = document.getElementById('btnEasy');
     const btnNormal = document.getElementById('btnNormal');
     const btnHard = document.getElementById('btnHard');
     const btnExtreme = document.getElementById('btnExtreme');
+
+    const btnNewGame = document.getElementById('btnNewGame');
+    const btnHome = document.getElementById('btnHome');
+    const btnPlayAgain = document.querySelector('.btn-red');
+    const startSound = document.getElementById('startSound');
+    const standbyMusic = document.getElementById('standbySound');
+
+    // --- LOGIC LẬT BẢNG QUA LẠI ---
+    if (linkToSignUp) {
+        linkToSignUp.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            signInPanel.classList.add('hidden'); // Giấu Login
+            signUpPanel.classList.remove('hidden'); // Hiện Đăng ký
+        });
+    }
+
+    if (linkToSignIn) {
+        linkToSignIn.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            signUpPanel.classList.add('hidden'); // Giấu Đăng ký
+            signInPanel.classList.remove('hidden'); // Hiện Login
+        });
+    }
 
     function selectModeAndStart(speed, extremeFlag) {
         if (typeof playClickSound === 'function') playClickSound();
@@ -25,12 +54,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnNormal) btnNormal.addEventListener('click', () => selectModeAndStart(500, false));
     if (btnHard) btnHard.addEventListener('click', () => selectModeAndStart(350, false));
     if (btnExtreme) btnExtreme.addEventListener('click', () => selectModeAndStart(225, true));
-
-    const btnNewGame = document.getElementById('btnNewGame');
-    const btnHome = document.getElementById('btnHome');
-    const btnPlayAgain = document.querySelector('.btn-red');
-    const startSound = document.getElementById('startSound');
-    const standbyMusic = document.getElementById('standbySound');
 
     function playClickSound() {
         if (startSound) {
@@ -49,15 +72,38 @@ document.addEventListener('DOMContentLoaded', () => {
         if (bgVideo) bgVideo.classList.remove('blur-bg');
     }
 
-    // Nút New Game -> Chuyển sang Auth
+    // --- KHAI BÁO THÊM NÚT GÓC PHẢI ---
+    const btnNavAuth = document.getElementById('btnNavAuth');
+
+    // 1. Nút góc phải (Sign In / Profile)
+    if (btnNavAuth) {
+        btnNavAuth.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (window.isLoggedIn) {
+                alert("Tính năng Profile sẽ được phát triển ở Level 5!");
+            } else {
+                hideAllScreens();
+                authScreen.classList.remove('hidden');
+            }
+        });
+    }
+
     if (btnNewGame) {
         btnNewGame.addEventListener('click', () => {
-            hideAllScreens();
-            playClickSound();
-            authScreen.classList.remove('hidden');
-            if (standbyMusic) {
-                standbyMusic.volume = 0.4; // Để âm lượng 40% cho nhẹ nhàng
-                standbyMusic.play().catch(e => console.log("Trình duyệt chặn autoplay"));
+            if (typeof playClickSound === 'function') playClickSound();
+            
+            if (window.isLoggedIn) {
+                // Đã đăng nhập -> Bật nhạc chờ & Cho vào chọn Mode
+                if (standbyMusic) {
+                    standbyMusic.volume = 0.4;
+                    standbyMusic.play().catch(e => console.log("Trình duyệt chặn autoplay"));
+                }
+                if (typeof window.showModeScreen === 'function') window.showModeScreen();
+            } else {
+                // Chưa đăng nhập -> Hiện Alert và đá sang màn hình Login
+                alert("CẢNH BÁO TỪ HỆ THỐNG: Vui lòng Đăng Nhập trước khi vào chơi Game nhé!");
+                hideAllScreens();
+                authScreen.classList.remove('hidden');
             }
         });
     }
@@ -87,6 +133,11 @@ document.addEventListener('DOMContentLoaded', () => {
             playClickSound();
         });
     }
+
+    window.showIntroScreen = function () {
+        hideAllScreens();
+        introScreen.classList.remove('hidden');
+    };
 
     window.showModeScreen = function () {
         hideAllScreens();
