@@ -213,8 +213,16 @@ function lock() {
             board.unshift(emptyRow);
             linesCleared++;
         }
+        // 3. Cộng điểm (Nâng cấp Level 1: Nhân đôi điểm)
         if (linesCleared > 0) {
-            score += linesCleared * 10;
+            // Công thức: 100 * 2^(linesCleared - 1)
+            // 1 hàng: 100 * 2^0 = 100
+            // 2 hàng: 100 * 2^1 = 200
+            // 3 hàng: 100 * 2^2 = 400
+            // 4 hàng (Tetris): 100 * 2^3 = 800
+            let pointsEarned = 100 * Math.pow(2, linesCleared - 1);
+            score += pointsEarned;
+            
             document.getElementById("scoreDisplay").innerText = score;
         }
     }

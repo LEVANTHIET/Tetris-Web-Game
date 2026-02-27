@@ -21,12 +21,26 @@
         }
 
         body {
-            background-color: var(--bg-dark);
+            background-color: #000; /* Nền đen phòng hờ video lỗi */
             color: #fff;
             font-family: 'Press Start 2P', cursive;
             overflow: hidden;
-            /* Using flex column to allow scrolling and previewing all sections initially.
-               JS will later toggle display: none / flex on the .screen elements. */
+        }
+
+        /* --- Style cho Video Nền --- */
+        #bgVideo {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: 0; /* Ép video nổi lên trên nền đen */
+            transition: filter 0.8s ease;
+        }
+
+        .blur-bg {
+            filter: blur(8px) brightness(0.4); 
         }
 
         /* General screen layout */
@@ -39,8 +53,8 @@
             align-items: center;
             padding: 20px;
             border-bottom: 2px dashed #222;
-            /* Separator for previewing all */
             position: relative;
+            z-index: 10; /* Ép toàn bộ giao diện nổi lên trên video */
         }
 
         /* Typography & Glows */
@@ -58,27 +72,16 @@
         }
 
         .glow-red {
-            text-shadow:
-                0 0 5px #fff,
-                0 0 10px var(--neon-red),
-                0 0 20px var(--neon-red),
-                0 0 40px var(--neon-red);
+            text-shadow: 0 0 5px #fff, 0 0 10px var(--neon-red), 0 0 20px var(--neon-red), 0 0 40px var(--neon-red);
         }
 
         .glow-cyan {
-            text-shadow:
-                0 0 5px #fff,
-                0 0 10px var(--neon-cyan),
-                0 0 20px var(--neon-cyan);
+            text-shadow: 0 0 5px #fff, 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan);
         }
 
         .glow-purple {
             color: #fff;
-            text-shadow:
-                0 0 5px #fff,
-                0 0 10px var(--neon-purple),
-                0 0 20px var(--neon-purple),
-                0 0 40px var(--neon-purple);
+            text-shadow: 0 0 5px #fff, 0 0 10px var(--neon-purple), 0 0 20px var(--neon-purple), 0 0 40px var(--neon-purple);
         }
 
         /* Buttons */
@@ -94,17 +97,13 @@
             cursor: pointer;
             text-transform: uppercase;
             transition: 0.3s;
-            box-shadow:
-                0 0 10px var(--neon-cyan),
-                inset 0 0 10px var(--neon-cyan);
+            box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);
         }
 
         button:hover {
             background: var(--neon-cyan);
             color: var(--bg-dark);
-            box-shadow:
-                0 0 20px var(--neon-cyan),
-                inset 0 0 20px var(--neon-cyan);
+            box-shadow: 0 0 20px var(--neon-cyan), inset 0 0 20px var(--neon-cyan);
         }
 
         button.btn-red {
@@ -156,13 +155,8 @@
             transition: 0.3s;
         }
 
-        input::placeholder {
-            color: rgba(0, 243, 255, 0.5);
-        }
-
-        input:focus {
-            box-shadow: 0 0 15px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);
-        }
+        input::placeholder { color: rgba(0, 243, 255, 0.5); }
+        input:focus { box-shadow: 0 0 15px var(--neon-cyan), inset 0 0 10px var(--neon-cyan); }
 
         .link {
             color: var(--neon-cyan);
@@ -173,11 +167,7 @@
             transition: 0.2s;
         }
 
-        .link:hover {
-            color: #fff;
-            text-decoration: underline;
-            text-shadow: 0 0 5px var(--neon-cyan);
-        }
+        .link:hover { color: #fff; text-decoration: underline; text-shadow: 0 0 5px var(--neon-cyan); }
 
         /* Game Screen Layout */
         .game-wrapper {
@@ -188,11 +178,7 @@
             margin-top: 30px;
         }
 
-        .side-panel {
-            display: flex;
-            flex-direction: column;
-            gap: 30px;
-        }
+        .side-panel { display: flex; flex-direction: column; gap: 30px; }
 
         .panel-box {
             border: 2px solid var(--neon-purple);
@@ -211,11 +197,7 @@
             text-shadow: 0 0 10px var(--neon-cyan);
         }
 
-        .panel-box p {
-            font-size: 0.7rem;
-            line-height: 2.5;
-            color: #ccc;
-        }
+        .panel-box p { font-size: 0.7rem; line-height: 2.5; color: #ccc; }
 
         .game-board {
             width: 300px;
@@ -224,7 +206,6 @@
             box-shadow: 0 0 20px var(--neon-cyan), inset 0 0 20px var(--neon-cyan);
             background: rgba(0, 0, 0, 0.8);
             position: relative;
-            /* Cyberpunk Grid Overlay */
             background-image:
                 linear-gradient(rgba(0, 243, 255, 0.1) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(0, 243, 255, 0.1) 1px, transparent 1px);
@@ -238,7 +219,6 @@
             box-shadow: 0 0 10px var(--neon-red), inset 0 0 10px var(--neon-red);
             margin: 0 auto;
             background: rgba(0, 0, 0, 0.5);
-            /* Grid inside preview box */
             background-image:
                 linear-gradient(rgba(255, 0, 60, 0.15) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(255, 0, 60, 0.15) 1px, transparent 1px);
@@ -253,39 +233,23 @@
             text-shadow: 0 0 10px #fff;
         }
 
-        .best-score-value {
-            color: var(--neon-red);
-            text-shadow: 0 0 10px var(--neon-red), 0 0 20px var(--neon-red);
-        }
+        .best-score-value { color: var(--neon-red); text-shadow: 0 0 10px var(--neon-red), 0 0 20px var(--neon-red); }
 
         /* Animation */
         @keyframes blink {
-
-            0%,
-            100% {
-                opacity: 1;
-                text-shadow: 0 0 10px var(--neon-red), 0 0 30px var(--neon-red);
-            }
-
-            50% {
-                opacity: 0.3;
-                text-shadow: none;
-            }
+            0%, 100% { opacity: 1; text-shadow: 0 0 10px var(--neon-red), 0 0 30px var(--neon-red); }
+            50% { opacity: 0.3; text-shadow: none; }
         }
-
-        .flashing {
-            animation: blink 1.5s infinite;
-        }
-
-        .hidden {
-            display: none !important;
-        }
+        .flashing { animation: blink 1.5s infinite; }
+        .hidden { display: none !important; }
     </style>
 </head>
 
 <body>
+    <video id="bgVideo" autoplay loop muted playsinline>
+        <source src="background.mp4" type="video/mp4">
+    </video>
 
-    <!-- 1. Intro Screen -->
     <div id="introScreen" class="screen">
         <h1>TETRIS</h1>
         <div>
@@ -294,7 +258,6 @@
         </div>
     </div>
 
-    <!-- 2. Authentication Screen -->
     <div id="authScreen" class="screen hidden">
         <div class="auth-panel">
             <h2 class="glow-purple">SYSTEM LOGIN</h2>
@@ -308,11 +271,9 @@
         </div>
     </div>
 
-    <!-- 3. Main Game Screen -->
     <div id="gameScreen" class="screen hidden">
         <div class="game-wrapper">
 
-            <!-- Left Panel -->
             <div class="side-panel">
                 <div class="panel-box">
                     <h3>INSTRUCTIONS</h3>
@@ -324,10 +285,8 @@
                 </div>
             </div>
 
-            <!-- Center Game Board -->
             <canvas id="gameBoard" class="game-board" width="300" height="600"></canvas>
 
-            <!-- Right Panel -->
             <div class="side-panel">
                 <div class="panel-box">
                     <h3>NEXT BLOCK</h3>
@@ -348,7 +307,6 @@
         </div>
     </div>
 
-    <!-- 4. Game Over Screen -->
     <div id="gameOverScreen" class="screen hidden" style="border-bottom: none;">
         <h1 class="glow-red flashing">GAME OVER</h1>
         <h2 class="glow-cyan" style="margin-bottom: 50px; font-size: 1.5rem;">
