@@ -17,7 +17,6 @@ btnSignUp.addEventListener("click", function () {
     createUserWithEmailAndPassword(auth, email, password)
         .then((userCredential) => {
             const user = userCredential.user;
-            alert("Tuyệt vời! Đăng ký thành công tài khoản: " + user.email);
             console.log("Thông tin user:", user);
             if (typeof window.showGameScreen === "function") {
                 window.showGameScreen();
@@ -42,7 +41,6 @@ btnSignIn.addEventListener("click", function () {
     signInWithEmailAndPassword(auth, email, password)
         .then((userCredential) => {
             const user = userCredential.user;
-            alert("Chào mừng bạn quay lại, " + user.email);
             console.log("Thông tin user:", user);
             if (typeof window.showGameScreen === "function") {
                 window.showGameScreen();

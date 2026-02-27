@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnHome = document.getElementById('btnHome');
     const btnPlayAgain = document.querySelector('.btn-red');
     const startSound = document.getElementById('startSound');
+    const standbyMusic = document.getElementById('standbySound');
 
     function playClickSound() {
         if (startSound) {
@@ -36,6 +37,10 @@ document.addEventListener('DOMContentLoaded', () => {
             hideAllScreens();
             playClickSound();
             authScreen.classList.remove('hidden');
+            if (standbyMusic) {
+                standbyMusic.volume = 0.4; // Để âm lượng 40% cho nhẹ nhàng
+                standbyMusic.play().catch(e => console.log("Trình duyệt chặn autoplay"));
+            }
         });
     }
 
@@ -45,6 +50,13 @@ document.addEventListener('DOMContentLoaded', () => {
             hideAllScreens();
             playClickSound();
             introScreen.classList.remove('hidden');
+            const gameOverSound = document.getElementById("gameOverSound");
+            if (gameOverSound) gameOverSound.pause();
+            
+            if (standbyMusic) {
+                standbyMusic.currentTime = 0;
+                standbyMusic.play();
+            }
         });
     }
 
@@ -66,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Đeo kính râm (làm mờ) cho video khi xếp gạch
         const bgVideo = document.getElementById('bgVideo');
         if (bgVideo) bgVideo.classList.add('blur-bg');
-
+        if (standbyMusic) standbyMusic.pause();
         if (typeof window.startTetrisGame === "function") {
             window.startTetrisGame();
         }
