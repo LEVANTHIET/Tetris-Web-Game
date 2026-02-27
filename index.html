@@ -325,21 +325,23 @@
             </div>
 
             <!-- Center Game Board -->
-            <canvas id="gameBoard" class="game-board"></canvas>
+            <canvas id="gameBoard" class="game-board" width="300" height="600"></canvas>
 
             <!-- Right Panel -->
             <div class="side-panel">
                 <div class="panel-box">
                     <h3>NEXT BLOCK</h3>
-                    <div class="preview-box"></div>
+                    <canvas id="nextBoard" class="preview-box" width="120" height="120"></canvas>
                 </div>
+                
                 <div class="panel-box">
                     <h3>SCORE</h3>
-                    <span id="scoreDisplay" class="score-value">0</span>
+                    <span id="scoreDisplay" class="score-value glow-cyan">0</span>
                 </div>
+
                 <div class="panel-box">
                     <h3>BEST SCORE</h3>
-                    <span class="score-value best-score-value">9999</span>
+                    <span id="bestScoreDisplay" class="score-value best-score-value">0</span>
                 </div>
             </div>
 
@@ -350,7 +352,7 @@
     <div id="gameOverScreen" class="screen hidden" style="border-bottom: none;">
         <h1 class="glow-red flashing">GAME OVER</h1>
         <h2 class="glow-cyan" style="margin-bottom: 50px; font-size: 1.5rem;">
-            Final Score: <span style="color:#fff;">[0]</span>
+            Final Score: <span id="finalScoreDisplay" style="color:#fff;">0</span>
         </h2>
         <div>
             <button class="btn-red">Play Again</button>
@@ -358,22 +360,9 @@
         </div>
     </div>
 
-    <script>
-        /*
-           Simple toggle logic example (Commented out):
-           When you want to show only one screen at a time, you can implement a function like this:
-           
-           const screens = document.querySelectorAll('.screen');
-           function showScreen(screenId) {
-               screens.forEach(screen => {
-                   screen.style.display = 'none';
-               });
-               document.getElementById(screenId).style.display = 'flex';
-           }
-
-           // showScreen('introScreen'); 
-        */
-    </script>
+    <script type="module" src="firebase-config.js"></script>
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="game.js"></script>
     <script src="ui.js"></script>
 </body>
 

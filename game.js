@@ -1,29 +1,32 @@
+// --- NHẬP KHẨU VŨ KHÍ FIREBASE ---
+import { db, auth } from "./firebase-config.js";
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
 const canvas = document.getElementById("gameBoard");
 const ctx = canvas.getContext("2d");
 let gameOver = false;
-const ROW = 20; // 20 hàng
-const COL = 10; // 10 cột
-const SQ = 30;  // Kích thước 1 ô vuông
-const VACANT = "#ecf0f1"; // Màu của ô trống (màu nền)
+let score = 0;
+let bestScore = 0;
+const ROW = 20;
+const COL = 10;
+const SQ = 30;
+const VACANT = "#ecf0f1";
 
-// Hàm vẽ 1 ô vuông (giữ nguyên)
 function drawSquare(x, y, color) {
-    ctx.fillStyle = color; 
-    ctx.fillRect(x * SQ, y * SQ, SQ, SQ); 
-    ctx.strokeStyle = "BLACK"; 
-    ctx.strokeRect(x * SQ, y * SQ, SQ, SQ); 
+    ctx.fillStyle = color;
+    ctx.fillRect(x * SQ, y * SQ, SQ, SQ);
+    ctx.strokeStyle = "BLACK";
+    ctx.strokeRect(x * SQ, y * SQ, SQ, SQ);
 }
 
-// --- 1. TẠO BỘ NHỚ CHO BẢNG GAME (BOARD) ---
 let board = [];
 for (let r = 0; r < ROW; r++) {
     board[r] = [];
     for (let c = 0; c < COL; c++) {
-        board[r][c] = VACANT; // Ban đầu tất cả đều là ô trống
+        board[r][c] = VACANT;
     }
 }
 
-// Hàm vẽ lại TOÀN BỘ cái bảng dựa trên bộ nhớ
 function drawBoard() {
     for (let r = 0; r < ROW; r++) {
         for (let c = 0; c < COL; c++) {
@@ -31,8 +34,6 @@ function drawBoard() {
         }
     }
 }
-
-// --- BỘ SƯU TẬP 5 LOẠI GẠCH ---
 
 const I_Piece = [
     [0, 0, 0, 0],
@@ -65,38 +66,72 @@ const T_Piece = [
 ];
 
 const PIECES = [
-    [I_Piece, "cyan"],     // Xanh lơ
-    [J_Piece, "blue"],     // Xanh dương
-    [L_Piece, "orange"],   // Cam
-    [O_Piece, "yellow"],   // Vàng
-    [T_Piece, "purple"]    // Tím
+    [I_Piece, "cyan"],
+    [J_Piece, "blue"],
+    [L_Piece, "orange"],
+    [O_Piece, "yellow"],
+    [T_Piece, "purple"]
 ];
 
-// Khai báo biến nhưng KHÔNG gán cứng giá trị ban đầu nữa
 let piece;
 let color;
 let pieceX;
 let pieceY;
 
-// --- HÀM MỚI: TẠO KHỐI RANDOM ---
-function generateRandomPiece() {
-    // Math.random() tạo số thập phân từ 0 đến < 1. 
-    // Nhân với PIECES.length (là 5) sẽ ra số từ 0 đến 4.99...
-    // Math.floor() sẽ làm tròn xuống thành số nguyên: 0, 1, 2, 3, hoặc 4
-    let r = Math.floor(Math.random() * PIECES.length); 
+// --- KHU VỰC COPY THIẾU: Thêm lại các biến cho Next Block ---
+let nextPiece;
+let nextColor;
+const nextCanvas = document.getElementById("nextBoard");
+const nextCtx = nextCanvas.getContext("2d");
 
-    piece = PIECES[r][0]; // Lấy bản vẽ hình khối (I, J, L, O, T)
-    color = PIECES[r][1]; // Lấy màu sắc tương ứng
-    
-    // Đặt lại tọa độ xuất phát trên nóc màn hình
+// --- HÀM NÂNG CẤP: TẠO KHỐI RANDOM CÓ TÍNH NEXT BLOCK ---
+function generateRandomPiece() {
+    // Nếu game mới mở (chưa có khối next nào) thì bốc ngẫu nhiên 1 khối làm Next trước
+    if (!nextPiece) {
+        let r1 = Math.floor(Math.random() * PIECES.length);
+        nextPiece = PIECES[r1][0];
+        nextColor = PIECES[r1][1];
+    }
+
+    // Đẩy khối Next hiện tại vào sân chơi (Thành Current)
+    piece = nextPiece;
+    color = nextColor;
     pieceX = 3;
     pieceY = 0;
+
+    // Bốc thêm 1 khối ngẫu nhiên MỚI để dự bị cho lượt sau (Thành Next mới)
+    let r2 = Math.floor(Math.random() * PIECES.length);
+    nextPiece = PIECES[r2][0];
+    nextColor = PIECES[r2][1];
+
+    // Vẽ cái khối dự bị đó ra cái bảng nhỏ bên phải
+    drawNextPiece();
 }
 
-// Gọi hàm này ngay 1 lần để tạo ra viên gạch đầu tiên khi vừa mở web
-generateRandomPiece(); 
+// --- HÀM NÂNG CẤP: VẼ KHỐI NEXT CĂN GIỮA TUYỆT ĐỐI ---
+function drawNextPiece() {
+    // Dọn dẹp bảng nhỏ
+    nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height); 
 
-// Hàm vẽ khối đang rơi (giữ nguyên)
+    // Tính toán khoảng cách để căn giữa
+    let pieceSize = nextPiece.length * SQ; 
+    let offsetX = (nextCanvas.width - pieceSize) / 2;
+    let offsetY = (nextCanvas.height - pieceSize) / 2;
+
+    // Vẽ khối dự bị
+    for (let r = 0; r < nextPiece.length; r++) {
+        for (let c = 0; c < nextPiece.length; c++) {
+            if (nextPiece[r][c] === 1) {
+                nextCtx.fillStyle = nextColor;
+                nextCtx.fillRect(offsetX + (c * SQ), offsetY + (r * SQ), SQ, SQ);
+                nextCtx.strokeStyle = "BLACK";
+                nextCtx.strokeRect(offsetX + (c * SQ), offsetY + (r * SQ), SQ, SQ);
+            }
+        }
+    }
+}
+generateRandomPiece();
+
 function drawPiece(pieceToDraw, startX, startY, pieceColor) {
     for (let r = 0; r < pieceToDraw.length; r++) {
         for (let c = 0; c < pieceToDraw.length; c++) {
@@ -107,145 +142,194 @@ function drawPiece(pieceToDraw, startX, startY, pieceColor) {
     }
 }
 
-// --- HÀM MỚI: XOAY KHỐI GẠCH 90 ĐỘ ---
 function rotatePiece() {
-    let rotated = []; // Tạo một cuốn sổ nháp để chứa hình sau khi xoay
-    let len = piece.length; // Kích thước của khối (ví dụ 3x3 thì len = 3)
+    let rotated = [];
+    let len = piece.length;
 
-    // Dùng 2 vòng lặp để biến đổi hàng thành cột (xoay 90 độ)
     for (let r = 0; r < len; r++) {
         rotated[r] = [];
         for (let c = 0; c < len; c++) {
-            // Công thức chuẩn để xoay 90 độ cùng chiều kim đồng hồ
             rotated[r][c] = piece[len - 1 - c][r];
         }
     }
 
-    // QUAN TRỌNG: "Nhìn trước khi bước"
-    // Phải kiểm tra xem CÁI HÌNH MỚI sau khi xoay có bị vướng tường hay vướng gạch cũ không!
     if (!collision(pieceX, pieceY, rotated)) {
-        // Nếu an toàn (không va chạm) thì mới chính thức cập nhật hình dáng mới
         piece = rotated;
     }
 }
 
-// --- 2. NÂNG CẤP HÀM VA CHẠM (Kiểm tra xem có đụng gạch cũ không) ---
 function collision(x, y, pieceToDetect) {
     for (let r = 0; r < pieceToDetect.length; r++) {
         for (let c = 0; c < pieceToDetect.length; c++) {
             if (pieceToDetect[r][c] === 0) continue;
-            
+
             let newX = x + c;
             let newY = y + r;
-            
-            // Đụng tường trái, phải, đáy
+
             if (newX < 0 || newX >= COL || newY >= ROW) {
-                return true; 
+                return true;
             }
-            // Đụng phải cục gạch cũ đã "đổ bê tông"
-            // (Nếu màu của ô đó khác màu VACANT nghĩa là đã có gạch)
             if (newY >= 0 && board[newY][newX] !== VACANT) {
                 return true;
             }
         }
     }
-    return false; 
+    return false;
 }
 
-// --- HÀM LOCK NÂNG CẤP: VỪA ĐỔ BÊ TÔNG, VỪA KIỂM TRA XÓA HÀNG ---
 function lock() {
-    // 1. ĐỔ BÊ TÔNG (Phần này giữ nguyên)
     for (let r = 0; r < piece.length; r++) {
         for (let c = 0; c < piece.length; c++) {
-            if (piece[r][c] === 0) continue; 
-            
-            // Lưu ý nhỏ xíu: Nếu nó đổ bê tông ở tít trên nóc (pieceY < 0) 
-            // thì nghĩa là game over cmnr, nhưng tạm thời mình cứ khóa lại đã
+            if (piece[r][c] === 0) continue;
+
             if (pieceY + r < 0) {
                 alert("GAME OVER NHÁ EM TRAI!");
-                // Dừng Game Loop lại
                 clearInterval(gameInterval);
                 return;
             }
-            
+
             board[pieceY + r][pieceX + c] = color;
         }
     }
-
-    // 2. KIỂM TRA VÀ XÓA HÀNG ĐẦY (Logic của em đây)
+    let linesCleared = 0;
     for (let r = 0; r < ROW; r++) {
-        let isRowFull = true; // Giả sử ban đầu hàng r là đầy
-        
-        // Quét qua tất cả các cột trong hàng r
+        let isRowFull = true;
+
         for (let c = 0; c < COL; c++) {
             if (board[r][c] === VACANT) {
-                isRowFull = false; // Phát hiện có 1 ô trống -> Hàng chưa đầy!
-                break; // Thoát vòng lặp cột ngay, đỡ mất công tìm thêm
+                isRowFull = false;
+                break;
             }
         }
 
-        // Nếu quét xong mà isRowFull vẫn là true (tức là không có ô VACANT nào)
         if (isRowFull) {
-            // CẮT HÀNG ĐÓ ĐI!
-            board.splice(r, 1); // Cắt 1 hàng tại vị trí r
-            
-            // TẠO 1 HÀNG TRỐNG MỚI TAI TRÊN CÙNG
-            let emptyRow = []; // Chuẩn bị 1 mảng mới
-            for(let c = 0; c < COL; c++) {
-                emptyRow.push(VACANT); // Bơm 10 ô trống vào
+            board.splice(r, 1);
+
+            let emptyRow = [];
+            for (let c = 0; c < COL; c++) {
+                emptyRow.push(VACANT);
             }
-            
-            // NHÉT HÀNG TRỐNG ĐÓ VÀO ĐẦU BẢNG BOARD
+
             board.unshift(emptyRow);
-            
-            // Xong! Tự động các hàng cũ bị tụt xuống 1 ô.
+            linesCleared++;
+        }
+        if (linesCleared > 0) {
+            score += linesCleared * 10;
+            document.getElementById("scoreDisplay").innerText = score;
         }
     }
 }
 
-// Điều khiển bàn phím (Nâng cấp vẽ lại Board thay vì clearBoard)
-document.addEventListener("keydown", function(event) {
+document.addEventListener("keydown", function (event) {
     if (gameOver) return;
     if (event.key === "ArrowLeft" && !collision(pieceX - 1, pieceY, piece)) {
-        pieceX--; 
+        pieceX--;
     } else if (event.key === "ArrowRight" && !collision(pieceX + 1, pieceY, piece)) {
-        pieceX++; 
+        pieceX++;
     } else if (event.key === "ArrowDown" && !collision(pieceX, pieceY + 1, piece)) {
         pieceY++;
-    } else if (event.key === "r" || event.key === "R") { // Bắt thêm phím R hoặc r
-        rotatePiece(); // Gọi hàm xoay
+    } else if (event.key === "r" || event.key === "R") {
+        rotatePiece();
     }
-    
-    drawBoard(); 
-    drawPiece(piece, pieceX, pieceY, color); 
+
+    drawBoard();
+    drawPiece(piece, pieceX, pieceY, color);
 });
 
-// Cập nhật lại hàm rơi xuống
 function drop() {
-    if (gameOver) return; // Nếu game over rồi thì ngưng rơi
+    if (gameOver) return;
 
     if (!collision(pieceX, pieceY + 1, piece)) {
-        pieceY++; 
+        pieceY++;
     } else {
-        lock(); // 1. Đổ bê tông
-        generateRandomPiece(); // 2. Sinh khối mới
+        lock();
+        generateRandomPiece();
 
-        // 3. KIỂM TRA GAME OVER NGAY LẬP TỨC
-        // Nếu khối mới sinh ra mà đã đụng luôn vào đống gạch cũ -> Chết!
         if (collision(pieceX, pieceY, piece)) {
-            drawBoard(); 
-            drawPiece(piece, pieceX, pieceY, color); // Vẽ nốt viên cuối
-            
-            alert("GAME OVER NHÁ EM TRAI! TRÌNH CÒN NON LẮM =)))");
-            clearInterval(gameInterval); // Dừng vòng lặp thời gian
-            gameOver = true; // Bật công tắc kết thúc game
-            return; // Dừng hàm lại ngay
+            drawBoard();
+            drawPiece(piece, pieceX, pieceY, color);
+            clearInterval(gameInterval);
+            gameOver = true;
+            document.getElementById("finalScoreDisplay").innerText = score;
+            updateBestScore(score);
+            if (typeof window.showGameOverScreen === "function") {
+                window.showGameOverScreen();
+            }
+            return;
         }
     }
 
-    drawBoard(); 
-    drawPiece(piece, pieceX, pieceY, color); 
+    drawBoard();
+    drawPiece(piece, pieceX, pieceY, color);
 }
 
-// Cho game chạy
-let gameInterval = setInterval(drop, 500);
+// --- BOSS CUỐI: LOGIC LƯU ĐIỂM FIREBASE ---
+
+// 1. Hàm lấy điểm từ mây về khi bắt đầu chơi
+async function loadBestScore() {
+    const user = auth.currentUser;
+    if (!user) return; // Không đăng nhập thì bỏ qua
+
+    const userRef = doc(db, "users", user.uid); // Tìm đúng ngăn kéo của user này
+    const docSnap = await getDoc(userRef);
+
+    if (docSnap.exists()) {
+        bestScore = docSnap.data().bestScore || 0;
+        document.getElementById("bestScoreDisplay").innerText = bestScore;
+    }
+}
+
+// 2. Hàm kiểm tra và lưu điểm lên mây khi Game Over
+async function updateBestScore(currentScore) {
+    const user = auth.currentUser;
+    if (!user) return; 
+
+    const userRef = doc(db, "users", user.uid); 
+    
+    try {
+        const docSnap = await getDoc(userRef);
+        let dbBestScore = 0;
+
+        if (docSnap.exists()) {
+            dbBestScore = docSnap.data().bestScore || 0;
+        }
+
+        // So sánh: Nếu phá kỷ lục thì mới lưu lên mây!
+        if (currentScore > dbBestScore) {
+            await setDoc(userRef, { 
+                email: user.email, 
+                bestScore: currentScore 
+            }, { merge: true }); // merge: true để giữ lại các thông tin khác
+            
+            bestScore = currentScore; // Cập nhật biến
+        } else {
+            bestScore = dbBestScore;
+        }
+
+        // In kỷ lục ra màn hình
+        document.getElementById("bestScoreDisplay").innerText = bestScore;
+
+    } catch (error) {
+        console.error("Lỗi kết nối máy chủ điểm:", error);
+    }
+}
+
+let gameInterval;
+
+window.startTetrisGame = function () {
+    gameOver = false;
+    score = 0;
+    document.getElementById("scoreDisplay").innerText = score;
+    loadBestScore(); // Tải điểm cao nhất của user về khi bắt đầu chơi
+    for (let r = 0; r < ROW; r++) {
+        for (let c = 0; c < COL; c++) {
+            board[r][c] = VACANT;
+        }
+    }
+    pieceX = 3;
+    pieceY = 0;
+    generateRandomPiece();
+    drawBoard();
+    if (typeof gameInterval !== 'undefined') clearInterval(gameInterval);
+    gameInterval = setInterval(drop, 500);
+};
