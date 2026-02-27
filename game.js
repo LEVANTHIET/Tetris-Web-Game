@@ -1,6 +1,10 @@
 // --- NHẬP KHẨU VŨ KHÍ FIREBASE ---
 import { db, auth } from "./firebase-config.js";
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+// --- NHẬP KHẨU HỆ THỐNG ÂM THANH ---
+const bgmMusic = document.getElementById("bgmMusic");
+const clearSound = document.getElementById("clearSound");
+const gameOverSound = document.getElementById("gameOverSound");
 
 const canvas = document.getElementById("gameBoard");
 const ctx = canvas.getContext("2d");
@@ -215,11 +219,8 @@ function lock() {
         }
         // 3. Cộng điểm (Nâng cấp Level 1: Nhân đôi điểm)
         if (linesCleared > 0) {
-            // Công thức: 100 * 2^(linesCleared - 1)
-            // 1 hàng: 100 * 2^0 = 100
-            // 2 hàng: 100 * 2^1 = 200
-            // 3 hàng: 100 * 2^2 = 400
-            // 4 hàng (Tetris): 100 * 2^3 = 800
+            clearSound.currentTime = 0;
+            clearSound.play();
             let pointsEarned = 100 * Math.pow(2, linesCleared - 1);
             score += pointsEarned;
             
@@ -258,6 +259,9 @@ function drop() {
             drawPiece(piece, pieceX, pieceY, color);
             clearInterval(gameInterval);
             gameOver = true;
+            bgmMusic.pause();
+            gameOverSound.currentTime = 0;
+            gameOverSound.play();
             document.getElementById("finalScoreDisplay").innerText = score;
             updateBestScore(score);
             if (typeof window.showGameOverScreen === "function") {
@@ -338,6 +342,10 @@ window.startTetrisGame = function () {
     pieceY = 0;
     generateRandomPiece();
     drawBoard();
+    // Bật nhạc nền xập xình
+    bgmMusic.volume = 0.5; // Chỉnh âm lượng 50% cho khỏi chói tai
+    bgmMusic.currentTime = 0;
+    bgmMusic.play().catch(e => console.log("Chờ user tương tác mới được bật nhạc"));
     if (typeof gameInterval !== 'undefined') clearInterval(gameInterval);
     gameInterval = setInterval(drop, 500);
 };

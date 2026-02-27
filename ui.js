@@ -11,6 +11,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnNewGame = document.getElementById('btnNewGame');
     const btnHome = document.getElementById('btnHome');
     const btnPlayAgain = document.querySelector('.btn-red');
+    const startSound = document.getElementById('startSound');
+
+    function playClickSound() {
+        if (startSound) {
+            startSound.currentTime = 0; // Reset lại đầu clip để bấm liên tục không bị kẹt
+            startSound.play().catch(e => console.log("Trình duyệt chặn âm thanh"));
+        }
+    }
 
     // Hàm giấu tất cả màn hình & Tháo kính râm (blur) cho video
     function hideAllScreens() {
@@ -26,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnNewGame) {
         btnNewGame.addEventListener('click', () => {
             hideAllScreens();
+            playClickSound();
             authScreen.classList.remove('hidden');
         });
     }
@@ -34,6 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnHome) {
         btnHome.addEventListener('click', () => {
             hideAllScreens();
+            playClickSound();
             introScreen.classList.remove('hidden');
         });
     }
@@ -44,6 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.showGameScreen) {
                 window.showGameScreen();
             }
+            playClickSound();
         });
     }
 
