@@ -21,7 +21,8 @@
         }
 
         body {
-            background-color: #000; /* Nền đen phòng hờ video lỗi */
+            background-color: #000;
+            /* Nền đen phòng hờ video lỗi */
             color: #fff;
             font-family: 'Press Start 2P', cursive;
             overflow: hidden;
@@ -35,12 +36,13 @@
             width: 100vw;
             height: 100vh;
             object-fit: cover;
-            z-index: 0; /* Ép video nổi lên trên nền đen */
+            z-index: 0;
+            /* Ép video nổi lên trên nền đen */
             transition: filter 0.8s ease;
         }
 
         .blur-bg {
-            filter: blur(8px) brightness(0.4); 
+            filter: blur(8px) brightness(0.4);
         }
 
         /* General screen layout */
@@ -54,7 +56,8 @@
             padding: 20px;
             border-bottom: 2px dashed #222;
             position: relative;
-            z-index: 10; /* Ép toàn bộ giao diện nổi lên trên video */
+            z-index: 10;
+            /* Ép toàn bộ giao diện nổi lên trên video */
         }
 
         /* Typography & Glows */
@@ -155,8 +158,13 @@
             transition: 0.3s;
         }
 
-        input::placeholder { color: rgba(0, 243, 255, 0.5); }
-        input:focus { box-shadow: 0 0 15px var(--neon-cyan), inset 0 0 10px var(--neon-cyan); }
+        input::placeholder {
+            color: rgba(0, 243, 255, 0.5);
+        }
+
+        input:focus {
+            box-shadow: 0 0 15px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);
+        }
 
         .link {
             color: var(--neon-cyan);
@@ -167,7 +175,11 @@
             transition: 0.2s;
         }
 
-        .link:hover { color: #fff; text-decoration: underline; text-shadow: 0 0 5px var(--neon-cyan); }
+        .link:hover {
+            color: #fff;
+            text-decoration: underline;
+            text-shadow: 0 0 5px var(--neon-cyan);
+        }
 
         /* Game Screen Layout */
         .game-wrapper {
@@ -178,7 +190,11 @@
             margin-top: 30px;
         }
 
-        .side-panel { display: flex; flex-direction: column; gap: 30px; }
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
 
         .panel-box {
             border: 2px solid var(--neon-purple);
@@ -197,7 +213,11 @@
             text-shadow: 0 0 10px var(--neon-cyan);
         }
 
-        .panel-box p { font-size: 0.7rem; line-height: 2.5; color: #ccc; }
+        .panel-box p {
+            font-size: 0.7rem;
+            line-height: 2.5;
+            color: #ccc;
+        }
 
         .game-board {
             width: 300px;
@@ -233,15 +253,33 @@
             text-shadow: 0 0 10px #fff;
         }
 
-        .best-score-value { color: var(--neon-red); text-shadow: 0 0 10px var(--neon-red), 0 0 20px var(--neon-red); }
+        .best-score-value {
+            color: var(--neon-red);
+            text-shadow: 0 0 10px var(--neon-red), 0 0 20px var(--neon-red);
+        }
 
         /* Animation */
         @keyframes blink {
-            0%, 100% { opacity: 1; text-shadow: 0 0 10px var(--neon-red), 0 0 30px var(--neon-red); }
-            50% { opacity: 0.3; text-shadow: none; }
+
+            0%,
+            100% {
+                opacity: 1;
+                text-shadow: 0 0 10px var(--neon-red), 0 0 30px var(--neon-red);
+            }
+
+            50% {
+                opacity: 0.3;
+                text-shadow: none;
+            }
         }
-        .flashing { animation: blink 1.5s infinite; }
-        .hidden { display: none !important; }
+
+        .flashing {
+            animation: blink 1.5s infinite;
+        }
+
+        .hidden {
+            display: none !important;
+        }
     </style>
 </head>
 
@@ -277,6 +315,17 @@
         </div>
     </div>
 
+    <div id="modeScreen" class="screen hidden">
+        <div class="panel-box"
+            style="display: flex; flex-direction: column; gap: 20px; align-items: center; min-width: 400px;">
+            <h2 class="glow-cyan" style="font-size: 1.5rem; margin-bottom: 20px;">SELECT MODE</h2>
+            <button id="btnEasy" style="width: 100%;">EASY</button>
+            <button id="btnNormal" class="btn-purple" style="width: 100%;">NORMAL</button>
+            <button id="btnHard" class="btn-red" style="width: 100%;">HARD</button>
+            <button id="btnExtreme" class="btn-red flashing" style="width: 100%;">EXTREME</button>
+        </div>
+    </div>
+
     <div id="gameScreen" class="screen hidden">
         <div class="game-wrapper">
 
@@ -298,7 +347,7 @@
                     <h3>NEXT BLOCK</h3>
                     <canvas id="nextBoard" class="preview-box" width="120" height="120"></canvas>
                 </div>
-                
+
                 <div class="panel-box">
                     <h3>SCORE</h3>
                     <span id="scoreDisplay" class="score-value glow-cyan">0</span>

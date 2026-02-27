@@ -16,6 +16,16 @@ const COL = 10;
 const SQ = 30;
 const VACANT = "#ecf0f1";
 
+// --- HỆ THỐNG ĐỘ KHÓ ---
+let currentDropSpeed = 500; // Tốc độ mặc định
+let isExtremeMode = false;  // Cờ đánh dấu chế độ địa ngục
+
+// Hàm để UI truyền lệnh thay đổi chế độ vào Game
+window.setGameMode = function(speed, extremeFlag) {
+    currentDropSpeed = speed;
+    isExtremeMode = extremeFlag;
+};
+
 function drawSquare(x, y, color) {
     ctx.fillStyle = color;
     ctx.fillRect(x * SQ, y * SQ, SQ, SQ);
@@ -342,10 +352,15 @@ window.startTetrisGame = function () {
     pieceY = 0;
     generateRandomPiece();
     drawBoard();
+    const nextCanvas = document.getElementById("nextBoard");
+    if (nextCanvas) {
+        // Dùng opacity = 0 để làm nó trong suốt (tàng hình) nhưng vẫn giữ nguyên vị trí, không làm méo UI
+        nextCanvas.style.opacity = isExtremeMode ? "0" : "1"; 
+    }
     // Bật nhạc nền xập xình
     bgmMusic.volume = 0.5; // Chỉnh âm lượng 50% cho khỏi chói tai
     bgmMusic.currentTime = 0;
     bgmMusic.play().catch(e => console.log("Chờ user tương tác mới được bật nhạc"));
     if (typeof gameInterval !== 'undefined') clearInterval(gameInterval);
-    gameInterval = setInterval(drop, 500);
+    gameInterval = setInterval(drop, currentDropSpeed);
 };

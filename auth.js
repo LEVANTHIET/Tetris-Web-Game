@@ -42,8 +42,8 @@ btnSignIn.addEventListener("click", function () {
         .then((userCredential) => {
             const user = userCredential.user;
             console.log("Thông tin user:", user);
-            if (typeof window.showGameScreen === "function") {
-                window.showGameScreen();
+            if (typeof window.showModeScreen === "function") {
+                window.showModeScreen();
             }
         })
         .catch((error) => {

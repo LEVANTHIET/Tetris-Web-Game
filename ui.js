@@ -6,8 +6,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const authScreen = document.getElementById('authScreen');
     const gameScreen = document.getElementById('gameScreen');
     const gameOverScreen = document.getElementById('gameOverScreen');
+    const modeScreen = document.getElementById('modeScreen');
 
     // Các nút bấm
+    const btnEasy = document.getElementById('btnEasy');
+    const btnNormal = document.getElementById('btnNormal');
+    const btnHard = document.getElementById('btnHard');
+    const btnExtreme = document.getElementById('btnExtreme');
+
+    function selectModeAndStart(speed, extremeFlag) {
+        if (typeof playClickSound === 'function') playClickSound();
+        if (typeof window.setGameMode === 'function') window.setGameMode(speed, extremeFlag);
+        if (typeof window.showGameScreen === 'function') window.showGameScreen();
+    }
+
+    // Gắn sự kiện và truyền thông số tương ứng
+    if (btnEasy) btnEasy.addEventListener('click', () => selectModeAndStart(700, false));
+    if (btnNormal) btnNormal.addEventListener('click', () => selectModeAndStart(500, false));
+    if (btnHard) btnHard.addEventListener('click', () => selectModeAndStart(350, false));
+    if (btnExtreme) btnExtreme.addEventListener('click', () => selectModeAndStart(225, true));
+
     const btnNewGame = document.getElementById('btnNewGame');
     const btnHome = document.getElementById('btnHome');
     const btnPlayAgain = document.querySelector('.btn-red');
@@ -26,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
         screens.forEach(screen => {
             screen.classList.add('hidden');
         });
-        
+
         const bgVideo = document.getElementById('bgVideo');
         if (bgVideo) bgVideo.classList.remove('blur-bg');
     }
@@ -52,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
             introScreen.classList.remove('hidden');
             const gameOverSound = document.getElementById("gameOverSound");
             if (gameOverSound) gameOverSound.pause();
-            
+
             if (standbyMusic) {
                 standbyMusic.currentTime = 0;
                 standbyMusic.play();
@@ -70,11 +88,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    window.showModeScreen = function () {
+        hideAllScreens();
+        if (modeScreen) modeScreen.classList.remove('hidden');
+    };
+
     // Hàm chuyển vào Game (Sử dụng toàn cục cho auth.js gọi)
     window.showGameScreen = function () {
         hideAllScreens();
         gameScreen.classList.remove('hidden');
-        
+
         // Đeo kính râm (làm mờ) cho video khi xếp gạch
         const bgVideo = document.getElementById('bgVideo');
         if (bgVideo) bgVideo.classList.add('blur-bg');
