@@ -28,17 +28,20 @@
             overflow: hidden;
         }
 
-        /* --- Style cho Video Nền --- */
+        /* --- Style cho Video/GIF Nền --- */
         #bgVideo {
             position: fixed;
             top: 0;
             left: 0;
             width: 100vw;
             height: 100vh;
-            object-fit: cover;
-            z-index: 0;
-            /* Ép video nổi lên trên nền đen */
-            transition: filter 0.8s ease;
+            object-fit: cover; 
+            z-index: 0; 
+            transition: filter 0.8s ease; 
+            
+            /* --- CÂU THẦN CHÚ CHỐNG MỜ CHO PIXEL ART --- */
+            image-rendering: pixelated;   /* Chuẩn mới cho Chrome/Edge/Firefox */
+            image-rendering: crisp-edges; /* Chuẩn dự phòng cho Safari */
         }
 
         .blur-bg {
@@ -333,9 +336,7 @@
 </head>
 
 <body>
-    <video id="bgVideo" autoplay loop muted playsinline>
-        <source src="background.mp4" type="video/mp4">
-    </video>
+    <img id="bgVideo" src="background.gif" alt="Retro Background">
 
     <audio id="bgmMusic" loop src="sfx/bgm.mp3"></audio>
     <audio id="startSound" src="sfx/start.mp3"></audio>
