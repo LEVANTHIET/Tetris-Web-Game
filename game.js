@@ -301,14 +301,20 @@ async function loadBestScore() {
     const docSnap = await getDoc(userRef);
 
     if (docSnap.exists()) {
-        bestScore = docSnap.data().bestScore || 0;
+        const data = docSnap.data();
+        
+        // Tự động nối tên: Nếu đang chơi EASY -> tìm cột "EASY_score"
+        let scoreField = currentModeName + "_score"; 
+        
+        // Lấy điểm tương ứng, nếu chưa có (user cũ) thì gán = 0
+        bestScore = data[scoreField] || 0;
         document.getElementById("bestScoreDisplay").innerText = bestScore;
     }
 }
 
 // 2. Hàm kiểm tra và lưu điểm lên mây khi Game Over
-// Thay đổi tham số nhận vào
-// Thay đổi tham số nhận vào
+// Thay đổi tham số nhận vào để nhận cả điểm số và thời gian
+// 2. Hàm kiểm tra và lưu điểm lên mây khi Game Over (Đã nâng cấp theo Mode)
 async function updateBestScore(currentScore, currentTime) {
     const user = auth.currentUser;
     if (!user) return; 
@@ -318,31 +324,31 @@ async function updateBestScore(currentScore, currentTime) {
     try {
         const docSnap = await getDoc(userRef);
         let dbBestScore = 0;
-        let dbBestTime = 0; // Biến mới lưu kỷ lục thời gian
+        let dbBestTime = 0; 
+        
+        // Tạo biến tên cột linh hoạt (VD: "HARD_score" và "HARD_time")
+        let scoreField = currentModeName + "_score";
+        let timeField = currentModeName + "_time";
 
         if (docSnap.exists()) {
-            dbBestScore = docSnap.data().bestScore || 0;
-            dbBestTime = docSnap.data().bestTime || 0;
+            const data = docSnap.data();
+            dbBestScore = data[scoreField] || 0;
+            dbBestTime = data[timeField] || 0;
         }
 
-        // Lọc kỷ lục: Lấy cái cao hơn giữa hiện tại và trên Database
+        // So sánh: Lấy điểm cao hơn giữa ván vừa chơi và kỷ lục cũ của Mode này
         let newBestScore = Math.max(currentScore, dbBestScore);
         let newBestTime = Math.max(currentTime, dbBestTime);
-        let modeToSave = (currentScore > dbBestScore) ? currentModeName : (docSnap.data().bestMode || currentModeName);
 
-        // Bắn lên Firestore
+        // Bắn lên Firestore dùng cú pháp [biến_động]
         await setDoc(userRef, { 
-            email: user.email, 
-            bestScore: newBestScore,
-            bestTime: newBestTime, // Lưu thêm trường thời gian
-            bestMode: modeToSave // Lưu thêm trường chế độ chơi
+            [scoreField]: newBestScore,
+            [timeField]: newBestTime
+            // Xóa dòng bestMode cũ đi vì giờ mình đã chia cột rõ ràng rồi
         }, { merge: true }); 
         
-        bestScore = newBestScore;
+        bestScore = newBestScore; 
         document.getElementById("bestScoreDisplay").innerText = bestScore;
-        
-        // (Tùy chọn) Em có thể in bestTime ra console để kiểm tra
-        console.log(`Kỷ lục điểm: ${bestScore} | Kỷ lục thời gian: ${newBestTime} giây`);
 
     } catch(error) {
         if (typeof window.showError === 'function') {

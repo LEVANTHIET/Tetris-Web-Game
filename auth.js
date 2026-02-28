@@ -51,9 +51,11 @@ if (btnSignUp) {
                     await setDoc(doc(db, "users", user.uid), {
                         username: username,
                         email: email,
-                        bestScore: 0,
-                        bestTime: 0,
-                        bestMode: "NONE"
+                        // Khởi tạo điểm và thời gian cho 4 Mode
+                        EASY_score: 0, EASY_time: 0,
+                        NORMAL_score: 0, NORMAL_time: 0,
+                        HARD_score: 0, HARD_time: 0,
+                        EXTREME_score: 0, EXTREME_time: 0
                     });
                 } catch (dbError) {
                     console.error("Lỗi tạo dữ liệu Firestore: ", dbError);
