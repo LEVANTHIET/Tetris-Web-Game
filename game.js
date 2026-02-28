@@ -21,6 +21,13 @@ let timerInterval;   // Bộ đếm nhịp đồng hồ
 // --- HỆ THỐNG ĐỘ KHÓ ---
 let currentDropSpeed = 500; // Tốc độ mặc định
 let isExtremeMode = false;  // Cờ đánh dấu chế độ địa ngục
+window.gameKeys = {
+    left: localStorage.getItem('keyLeft') || 'ArrowLeft',
+    right: localStorage.getItem('keyRight') || 'ArrowRight',
+    down: localStorage.getItem('keyDown') || 'ArrowDown',
+    rotate: localStorage.getItem('keyRotate') || 'r',
+    drop: localStorage.getItem('keyDrop') || ' ' // Mặc định Space là ' '
+};
 
 // Hàm để UI truyền lệnh thay đổi chế độ vào Game
 window.setGameMode = function (speed, extremeFlag, modeName) {
@@ -244,15 +251,40 @@ function lock() {
 }
 
 document.addEventListener("keydown", function (event) {
+    // 1. CẢN TRÌNH DUYỆT CUỘN TRANG KHI ĐANG CHƠI GAME
+    const gameScreen = document.getElementById("gameScreen");
+    if (gameScreen && !gameScreen.classList.contains('hidden')) {
+        if (Object.values(window.gameKeys).includes(event.key)) {
+            event.preventDefault(); // Tuyệt kỹ chặn cuộn trang!
+        }
+    }
+
     if (gameOver) return;
-    if (event.key === "ArrowLeft" && !collision(pieceX - 1, pieceY, piece)) {
+
+    // 2. CHUẨN HÓA PHÍM (Để user gõ 'r' hay 'R' đều nhận)
+    const pressed = event.key.toLowerCase();
+    const kLeft = window.gameKeys.left.toLowerCase();
+    const kRight = window.gameKeys.right.toLowerCase();
+    const kDown = window.gameKeys.down.toLowerCase();
+    const kRotate = window.gameKeys.rotate.toLowerCase();
+    const kDrop = window.gameKeys.drop.toLowerCase();
+
+    // 3. XỬ LÝ LOGIC CHUYỂN ĐỘNG
+    if (pressed === kLeft && !collision(pieceX - 1, pieceY, piece)) {
         pieceX--;
-    } else if (event.key === "ArrowRight" && !collision(pieceX + 1, pieceY, piece)) {
+    } else if (pressed === kRight && !collision(pieceX + 1, pieceY, piece)) {
         pieceX++;
-    } else if (event.key === "ArrowDown" && !collision(pieceX, pieceY + 1, piece)) {
+    } else if (pressed === kDown && !collision(pieceX, pieceY + 1, piece)) {
         pieceY++;
-    } else if (event.key === "r" || event.key === "R") {
+    } else if (pressed === kRotate) {
         rotatePiece();
+    } else if (pressed === kDrop || event.key === window.gameKeys.drop) { 
+        // HARD DROP: Rơi cái vèo xuống đáy thay vì rơi từng nấc
+        while (!collision(pieceX, pieceY + 1, piece)) {
+            pieceY++;
+        }
+        drop(); // Gọi hàm drop() để khóa gạch và tính điểm
+        return; 
     }
 
     drawBoard();
@@ -449,8 +481,7 @@ window.startTetrisGame = function () {
         // Dùng opacity = 0 để làm nó trong suốt (tàng hình) nhưng vẫn giữ nguyên vị trí, không làm méo UI
         nextCanvas.style.opacity = isExtremeMode ? "0" : "1";
     }
-    // Bật nhạc nền xập xình
-    bgmMusic.volume = 0.8; // Chỉnh âm lượng 50% cho khỏi chói tai
+    // Bật nhạc nền xập xình khi bắt đầu chơi, đồng thời reset lại từ đầu để đảm bảo không bị lệch nhạc
     bgmMusic.currentTime = 0;
     bgmMusic.play().catch(e => console.log("Chờ user tương tác mới được bật nhạc"));
     if (typeof gameInterval !== 'undefined') clearInterval(gameInterval);
