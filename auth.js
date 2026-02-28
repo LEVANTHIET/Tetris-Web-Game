@@ -1,4 +1,5 @@
-import { auth } from "./firebase-config.js";
+import { auth, db } from "./firebase-config.js";
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
@@ -44,8 +45,19 @@ if (btnSignUp) {
 
         // 2. QUA CỬA THÀNH CÔNG -> GỌI FIREBASE TẠO TÀI KHOẢN
         createUserWithEmailAndPassword(auth, email, password)
-            .then((userCredential) => {
+            .then(async (userCredential) => {
                 const user = userCredential.user;
+                try {
+                    await setDoc(doc(db, "users", user.uid), {
+                        username: username,
+                        email: email,
+                        bestScore: 0,
+                        bestTime: 0,
+                        bestMode: "NONE"
+                    });
+                } catch (dbError) {
+                    console.error("Lỗi tạo dữ liệu Firestore: ", dbError);
+                }
                 console.log("Tạo tài khoản thành công:", user);
                 window.showIntroScreen(); // Đá thẳng vào Intro sau khi đăng ký thành công
 

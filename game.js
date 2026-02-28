@@ -23,9 +23,10 @@ let currentDropSpeed = 500; // Tốc độ mặc định
 let isExtremeMode = false;  // Cờ đánh dấu chế độ địa ngục
 
 // Hàm để UI truyền lệnh thay đổi chế độ vào Game
-window.setGameMode = function (speed, extremeFlag) {
+window.setGameMode = function (speed, extremeFlag, modeName) {
     currentDropSpeed = speed;
     isExtremeMode = extremeFlag;
+    window.currentModeName = modeName; // Lưu tên chế độ hiện tại để dùng trong UI
 };
 
 function drawSquare(x, y, color) {
@@ -327,12 +328,14 @@ async function updateBestScore(currentScore, currentTime) {
         // Lọc kỷ lục: Lấy cái cao hơn giữa hiện tại và trên Database
         let newBestScore = Math.max(currentScore, dbBestScore);
         let newBestTime = Math.max(currentTime, dbBestTime);
+        let modeToSave = (currentScore > dbBestScore) ? currentModeName : (docSnap.data().bestMode || currentModeName);
 
         // Bắn lên Firestore
         await setDoc(userRef, { 
             email: user.email, 
             bestScore: newBestScore,
-            bestTime: newBestTime // Lưu thêm trường thời gian
+            bestTime: newBestTime, // Lưu thêm trường thời gian
+            bestMode: modeToSave // Lưu thêm trường chế độ chơi
         }, { merge: true }); 
         
         bestScore = newBestScore;

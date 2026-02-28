@@ -53,17 +53,17 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function selectModeAndStart(speed, extremeFlag) {
+    function selectModeAndStart(speed, extremeFlag, modeName) {
         if (typeof playClickSound === 'function') playClickSound();
-        if (typeof window.setGameMode === 'function') window.setGameMode(speed, extremeFlag);
+        if (typeof window.setGameMode === 'function') window.setGameMode(speed, extremeFlag, modeName);
         if (typeof window.showGameScreen === 'function') window.showGameScreen();
     }
 
     // Gắn sự kiện và truyền thông số tương ứng
-    if (btnEasy) btnEasy.addEventListener('click', () => selectModeAndStart(700, false));
-    if (btnNormal) btnNormal.addEventListener('click', () => selectModeAndStart(500, false));
-    if (btnHard) btnHard.addEventListener('click', () => selectModeAndStart(350, false));
-    if (btnExtreme) btnExtreme.addEventListener('click', () => selectModeAndStart(225, true));
+    if (btnEasy) btnEasy.addEventListener('click', () => selectModeAndStart(700, false, 'Easy'));
+    if (btnNormal) btnNormal.addEventListener('click', () => selectModeAndStart(500, false, 'Normal'));
+    if (btnHard) btnHard.addEventListener('click', () => selectModeAndStart(350, false, 'Hard'));
+    if (btnExtreme) btnExtreme.addEventListener('click', () => selectModeAndStart(225, true, 'Extreme'));
 
     function playClickSound() {
         if (startSound) {
