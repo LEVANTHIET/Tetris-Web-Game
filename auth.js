@@ -85,12 +85,31 @@ window.isLoggedIn = false;
 const btnNavAuth = document.getElementById("btnNavAuth");
 
 // LẮNG NGHE TRẠNG THÁI: Firebase tự động kiểm tra xem user còn đăng nhập không
-onAuthStateChanged(auth, (user) => {
+// LẮNG NGHE TRẠNG THÁI & LẤY USERNAME TỪ FIRESTORE VỀ
+onAuthStateChanged(auth, async (user) => { // THÊM chữ async vào đây
     if (user) {
         window.isLoggedIn = true;
-        // Cắt khúc đầu của email để làm tên Profile. VD: lvthiet288@... -> LVTHIET288
-        const username = user.email.split('@')[0].toUpperCase();
-        if (btnNavAuth) btnNavAuth.innerText = "PROFILE: " + username;
+        
+        // Hiện chữ Loading tạm thời trong lúc chờ lấy data từ mây về
+        if (btnNavAuth) btnNavAuth.innerText = "PROFILE: LOADING...";
+
+        try {
+            // Chọc vào Firestore, tìm ngăn kéo của user này
+            const userDoc = await getDoc(doc(db, "users", user.uid));
+            
+            if (userDoc.exists()) {
+                // Lấy đúng cái username trong Database ra và in hoa lên
+                const actualUsername = userDoc.data().username.toUpperCase();
+                if (btnNavAuth) btnNavAuth.innerText = "PROFILE: " + actualUsername;
+            } else {
+                // Phòng hờ nếu rác cũ chưa xóa hết, nó sẽ lấy tạm email
+                const emailPrefix = user.email.split('@')[0].toUpperCase();
+                if (btnNavAuth) btnNavAuth.innerText = "PROFILE: " + emailPrefix;
+            }
+        } catch (error) {
+            console.error("Lỗi lấy thông tin Profile:", error);
+        }
+
     } else {
         window.isLoggedIn = false;
         if (btnNavAuth) btnNavAuth.innerText = "SIGN IN";
