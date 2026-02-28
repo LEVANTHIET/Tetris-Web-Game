@@ -120,10 +120,6 @@ document.addEventListener('DOMContentLoaded', () => {
         btnNewGame.addEventListener('click', () => {
             if (typeof playClickSound === 'function') playClickSound();
             if (window.isLoggedIn) {
-                if (standbyMusic) {
-                    standbyMusic.volume = 0.4;
-                    standbyMusic.play().catch(e => console.log("Browser blocked autoplay"));
-                }
                 if (typeof window.showModeScreen === 'function') window.showModeScreen();
             } else {
                 // ĐÃ FIX: DÙNG HỘP THÔNG BÁO NEON THAY VÌ ALERT
@@ -214,6 +210,22 @@ document.addEventListener('DOMContentLoaded', () => {
         hideAllScreens();
         gameOverScreen.classList.remove('hidden');
     };
+    // --- HỆ THỐNG AUTO-PLAY NHẠC CHỜ (Lách luật Browser) ---
+    const startAudioOnInteract = () => {
+        // Chỉ bật nhạc nếu đang ở ngoài sảnh (gameScreen đang ẩn) và nhạc đang tắt
+        if (standbyMusic && standbyMusic.paused && gameScreen.classList.contains('hidden')) {
+            standbyMusic.volume = 0.8; // Chỉnh âm lượng vừa phải
+            standbyMusic.play().catch(e => console.log("Trình duyệt vẫn chặn: ", e));
+        }
+        
+        // Bật xong rồi thì gỡ bẫy đi để không bị gọi lại nhiều lần gây lag
+        document.removeEventListener('click', startAudioOnInteract);
+        document.removeEventListener('keydown', startAudioOnInteract);
+    };
+
+    // Gài bẫy: Lắng nghe cái Click hoặc Bấm phím ĐẦU TIÊN của người dùng
+    document.addEventListener('click', startAudioOnInteract);
+    document.addEventListener('keydown', startAudioOnInteract);
 
     // ĐÃ FIX: CHẠM MẠCH LEADERBOARD (Mặc định tải EASY)
     if (btnLeaderboard) {

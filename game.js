@@ -450,7 +450,7 @@ window.startTetrisGame = function () {
         nextCanvas.style.opacity = isExtremeMode ? "0" : "1";
     }
     // Bật nhạc nền xập xình
-    bgmMusic.volume = 0.5; // Chỉnh âm lượng 50% cho khỏi chói tai
+    bgmMusic.volume = 0.8; // Chỉnh âm lượng 50% cho khỏi chói tai
     bgmMusic.currentTime = 0;
     bgmMusic.play().catch(e => console.log("Chờ user tương tác mới được bật nhạc"));
     if (typeof gameInterval !== 'undefined') clearInterval(gameInterval);
