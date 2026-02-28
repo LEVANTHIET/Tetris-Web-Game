@@ -1,7 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     const screens = document.querySelectorAll('.screen');
 
-    // Các màn hình
     const introScreen = document.getElementById('introScreen');
     const authScreen = document.getElementById('authScreen');
     const gameScreen = document.getElementById('gameScreen');
@@ -13,17 +12,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnBackFromLeaderboard = document.getElementById('btnBackFromLeaderboard');
     const tabBtns = document.querySelectorAll('.tab-btn');
 
-    // --- LẤY ID CÁC BẢNG AUTH MỚI ---
+    const profileModal = document.getElementById('profileModal');
+    const btnCloseProfile = document.getElementById('btnCloseProfile');
+    const btnProfileSignOut = document.getElementById('btnProfileSignOut');
+    const btnProfileResetPass = document.getElementById('btnProfileResetPass');
+
     const signInPanel = document.getElementById('signInPanel');
     const signUpPanel = document.getElementById('signUpPanel');
-    const registerConfirmPassword = document.getElementById('registerConfirmPassword');
     const btnSignUp = document.getElementById('btnSignUp');
     const btnSignIn = document.getElementById('btnSignIn');
     const btnForgotPassword = document.getElementById('btnForgotPassword');
     const linkToSignUp = document.getElementById('linkToSignUp');
     const linkToSignIn = document.getElementById('linkToSignIn');
 
-    // Các nút bấm
     const btnEasy = document.getElementById('btnEasy');
     const btnNormal = document.getElementById('btnNormal');
     const btnHard = document.getElementById('btnHard');
@@ -35,26 +36,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const startSound = document.getElementById('startSound');
     const standbyMusic = document.getElementById('standbySound');
 
-    // --- CUSTOM ALERT BOX ELEMENTS ---
     const customAlertBox = document.getElementById('customAlertBox');
     const customAlertMessage = document.getElementById('customAlertMessage');
     const customAlertClose = document.getElementById('customAlertClose');
 
-
-    // --- LOGIC LẬT BẢNG QUA LẠI ---
     if (linkToSignUp) {
         linkToSignUp.addEventListener('click', () => {
             if (typeof playClickSound === 'function') playClickSound();
-            signInPanel.classList.add('hidden'); // Giấu Login
-            signUpPanel.classList.remove('hidden'); // Hiện Đăng ký
+            signInPanel.classList.add('hidden'); 
+            signUpPanel.classList.remove('hidden'); 
         });
     }
 
     if (linkToSignIn) {
         linkToSignIn.addEventListener('click', () => {
             if (typeof playClickSound === 'function') playClickSound();
-            signUpPanel.classList.add('hidden'); // Giấu Đăng ký
-            signInPanel.classList.remove('hidden'); // Hiện Login
+            signUpPanel.classList.add('hidden'); 
+            signInPanel.classList.remove('hidden'); 
         });
     }
 
@@ -64,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof window.showGameScreen === 'function') window.showGameScreen();
     }
 
-    // Gắn sự kiện và truyền thông số tương ứng
+    // ĐÃ FIX: TRUYỀN CHỮ IN HOA CHUẨN DATABASE
     if (btnEasy) btnEasy.addEventListener('click', () => selectModeAndStart(700, false, 'EASY'));
     if (btnNormal) btnNormal.addEventListener('click', () => selectModeAndStart(500, false, 'NORMAL'));
     if (btnHard) btnHard.addEventListener('click', () => selectModeAndStart(350, false, 'HARD'));
@@ -72,58 +70,70 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function playClickSound() {
         if (startSound) {
-            startSound.currentTime = 0; // Reset lại đầu clip để bấm liên tục không bị kẹt
-            startSound.play().catch(e => console.log("The browser blocked autoplay: ", e));
+            startSound.currentTime = 0; 
+            startSound.play().catch(e => console.log("Browser blocked audio"));
         }
     }
 
-    // Hàm giấu tất cả màn hình & Tháo kính râm (blur) cho video
     function hideAllScreens() {
-        screens.forEach(screen => {
-            screen.classList.add('hidden');
-        });
-
+        screens.forEach(screen => screen.classList.add('hidden'));
         const bgVideo = document.getElementById('bgVideo');
         if (bgVideo) bgVideo.classList.remove('blur-bg');
     }
 
-    // --- KHAI BÁO THÊM NÚT GÓC PHẢI ---
     const btnNavAuth = document.getElementById('btnNavAuth');
 
-    // 1. Nút góc phải (Sign In / Profile)
     if (btnNavAuth) {
         btnNavAuth.addEventListener('click', () => {
             if (typeof playClickSound === 'function') playClickSound();
             if (window.isLoggedIn) {
-                alert("Profile feature will be available in Level 5!");
+                if (profileModal) profileModal.classList.remove('hidden');
             } else {
                 hideAllScreens();
                 authScreen.classList.remove('hidden');
             }
+        });
+    }
+
+    if (btnCloseProfile) {
+        btnCloseProfile.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (profileModal) profileModal.classList.add('hidden');
+        });
+    }
+
+    if (btnProfileSignOut) {
+        btnProfileSignOut.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (typeof window.signOutUser === 'function') window.signOutUser();
+        });
+    }
+
+    if (btnProfileResetPass) {
+        btnProfileResetPass.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (typeof window.resetUserPassword === 'function') window.resetUserPassword();
         });
     }
 
     if (btnNewGame) {
         btnNewGame.addEventListener('click', () => {
             if (typeof playClickSound === 'function') playClickSound();
-
             if (window.isLoggedIn) {
-                // Đã đăng nhập -> Bật nhạc chờ & Cho vào chọn Mode
                 if (standbyMusic) {
                     standbyMusic.volume = 0.4;
-                    standbyMusic.play().catch(e => console.log("The browser blocked autoplay: ", e));
+                    standbyMusic.play().catch(e => console.log("Browser blocked autoplay"));
                 }
                 if (typeof window.showModeScreen === 'function') window.showModeScreen();
             } else {
-                // Chưa đăng nhập -> Hiện Alert và đá sang màn hình Login
-                alert("SYSTEM WARNING: Please Login before playing the game!");
+                // ĐÃ FIX: DÙNG HỘP THÔNG BÁO NEON THAY VÌ ALERT
+                window.showError("SYSTEM WARNING: Please Login before playing the game!");
                 hideAllScreens();
                 authScreen.classList.remove('hidden');
             }
         });
     }
 
-    // Nút Home -> Về Intro
     if (btnHome) {
         btnHome.addEventListener('click', () => {
             hideAllScreens();
@@ -139,12 +149,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Nút Play Again -> Chơi lại
     if (btnPlayAgain) {
         btnPlayAgain.addEventListener('click', () => {
-            if (window.showGameScreen) {
-                window.showGameScreen();
-            }
+            if (window.showGameScreen) window.showGameScreen();
             playClickSound();
         });
     }
@@ -170,7 +177,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // --- CUSTOM ERROR MESSAGE LOGIC ---
     window.showError = function (message) {
         if (customAlertMessage && customAlertBox) {
             customAlertMessage.textContent = message;
@@ -195,42 +201,37 @@ document.addEventListener('DOMContentLoaded', () => {
         if (modeScreen) modeScreen.classList.remove('hidden');
     };
 
-    // Hàm chuyển vào Game (Sử dụng toàn cục cho auth.js gọi)
     window.showGameScreen = function () {
         hideAllScreens();
         gameScreen.classList.remove('hidden');
-
-        // Đeo kính râm (làm mờ) cho video khi xếp gạch
         const bgVideo = document.getElementById('bgVideo');
         if (bgVideo) bgVideo.classList.add('blur-bg');
         if (standbyMusic) standbyMusic.pause();
-        if (typeof window.startTetrisGame === "function") {
-            window.startTetrisGame();
-        }
+        if (typeof window.startTetrisGame === "function") window.startTetrisGame();
     };
 
-    // Hàm chuyển sang Game Over
     window.showGameOverScreen = function () {
         hideAllScreens();
         gameOverScreen.classList.remove('hidden');
     };
 
-    // Navigation
+    // ĐÃ FIX: CHẠM MẠCH LEADERBOARD (Mặc định tải EASY)
     if (btnLeaderboard) {
         btnLeaderboard.addEventListener('click', () => {
             if (typeof playClickSound === 'function') playClickSound();
             hideAllScreens();
             if (leaderboardScreen) leaderboardScreen.classList.remove('hidden');
+            
             if (typeof window.loadLeaderboard === 'function') {
                 window.loadLeaderboard('EASY');
             }
             
-            // Ép nút EASY sáng lên
             tabBtns.forEach(b => b.classList.remove('active'));
             const btnEasyTab = document.querySelector('.tab-btn[data-mode="EASY"]');
             if (btnEasyTab) btnEasyTab.classList.add('active');
         });
     }
+
     if (btnBackFromLeaderboard) {
         btnBackFromLeaderboard.addEventListener('click', () => {
             if (typeof playClickSound === 'function') playClickSound();
@@ -238,23 +239,17 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Tab switching logic
+    // ĐÃ FIX: CHUYỂN TAB TẢI LEADERBOARD
     tabBtns.forEach(btn => {
         btn.addEventListener('click', (e) => {
             if (typeof playClickSound === 'function') playClickSound();
-            // Remove active class from all
             tabBtns.forEach(b => b.classList.remove('active'));
-            // Add active class to clicked button
             e.target.classList.add('active');
-            
+
             const selectedMode = e.target.getAttribute('data-mode');
-            console.log("Switching to leaderboard: ", selectedMode);
-            // Future: Call Firebase function here to load data for selectedMode
             if (typeof window.loadLeaderboard === 'function') {
                 window.loadLeaderboard(selectedMode);
             }
-
         });
     });
-
 });
