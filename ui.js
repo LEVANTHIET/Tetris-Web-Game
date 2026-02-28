@@ -8,6 +8,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const gameOverScreen = document.getElementById('gameOverScreen');
     const modeScreen = document.getElementById('modeScreen');
 
+    const leaderboardScreen = document.getElementById('leaderboardScreen');
+    const btnLeaderboard = document.getElementById('btnLeaderboard');
+    const btnBackFromLeaderboard = document.getElementById('btnBackFromLeaderboard');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+
     // --- LẤY ID CÁC BẢNG AUTH MỚI ---
     const signInPanel = document.getElementById('signInPanel');
     const signUpPanel = document.getElementById('signUpPanel');
@@ -60,15 +65,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Gắn sự kiện và truyền thông số tương ứng
-    if (btnEasy) btnEasy.addEventListener('click', () => selectModeAndStart(700, false, 'Easy'));
-    if (btnNormal) btnNormal.addEventListener('click', () => selectModeAndStart(500, false, 'Normal'));
-    if (btnHard) btnHard.addEventListener('click', () => selectModeAndStart(350, false, 'Hard'));
-    if (btnExtreme) btnExtreme.addEventListener('click', () => selectModeAndStart(225, true, 'Extreme'));
+    if (btnEasy) btnEasy.addEventListener('click', () => selectModeAndStart(700, false, 'EASY'));
+    if (btnNormal) btnNormal.addEventListener('click', () => selectModeAndStart(500, false, 'NORMAL'));
+    if (btnHard) btnHard.addEventListener('click', () => selectModeAndStart(350, false, 'HARD'));
+    if (btnExtreme) btnExtreme.addEventListener('click', () => selectModeAndStart(225, true, 'EXTREME'));
 
     function playClickSound() {
         if (startSound) {
             startSound.currentTime = 0; // Reset lại đầu clip để bấm liên tục không bị kẹt
-            startSound.play().catch(e => console.log("Trình duyệt chặn âm thanh"));
+            startSound.play().catch(e => console.log("The browser blocked autoplay: ", e));
         }
     }
 
@@ -106,7 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Đã đăng nhập -> Bật nhạc chờ & Cho vào chọn Mode
                 if (standbyMusic) {
                     standbyMusic.volume = 0.4;
-                    standbyMusic.play().catch(e => console.log("Trình duyệt chặn autoplay"));
+                    standbyMusic.play().catch(e => console.log("The browser blocked autoplay: ", e));
                 }
                 if (typeof window.showModeScreen === 'function') window.showModeScreen();
             } else {
@@ -209,4 +214,47 @@ document.addEventListener('DOMContentLoaded', () => {
         hideAllScreens();
         gameOverScreen.classList.remove('hidden');
     };
+
+    // Navigation
+    if (btnLeaderboard) {
+        btnLeaderboard.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            hideAllScreens();
+            if (leaderboardScreen) leaderboardScreen.classList.remove('hidden');
+            if (typeof window.loadLeaderboard === 'function') {
+                window.loadLeaderboard('EASY');
+            }
+            
+            // Ép nút EASY sáng lên
+            tabBtns.forEach(b => b.classList.remove('active'));
+            const btnEasyTab = document.querySelector('.tab-btn[data-mode="EASY"]');
+            if (btnEasyTab) btnEasyTab.classList.add('active');
+        });
+    }
+    if (btnBackFromLeaderboard) {
+        btnBackFromLeaderboard.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (typeof window.showIntroScreen === 'function') window.showIntroScreen();
+        });
+    }
+
+    // Tab switching logic
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            if (typeof playClickSound === 'function') playClickSound();
+            // Remove active class from all
+            tabBtns.forEach(b => b.classList.remove('active'));
+            // Add active class to clicked button
+            e.target.classList.add('active');
+            
+            const selectedMode = e.target.getAttribute('data-mode');
+            console.log("Switching to leaderboard: ", selectedMode);
+            // Future: Call Firebase function here to load data for selectedMode
+            if (typeof window.loadLeaderboard === 'function') {
+                window.loadLeaderboard(selectedMode);
+            }
+
+        });
+    });
+
 });

@@ -35,13 +35,15 @@
             left: 0;
             width: 100vw;
             height: 100vh;
-            object-fit: cover; 
-            z-index: 0; 
-            transition: filter 0.8s ease; 
-            
+            object-fit: cover;
+            z-index: 0;
+            transition: filter 0.8s ease;
+
             /* --- CÂU THẦN CHÚ CHỐNG MỜ CHO PIXEL ART --- */
-            image-rendering: pixelated;   /* Chuẩn mới cho Chrome/Edge/Firefox */
-            image-rendering: crisp-edges; /* Chuẩn dự phòng cho Safari */
+            image-rendering: pixelated;
+            /* Chuẩn mới cho Chrome/Edge/Firefox */
+            image-rendering: crisp-edges;
+            /* Chuẩn dự phòng cho Safari */
         }
 
         .blur-bg {
@@ -332,6 +334,66 @@
         .hidden {
             display: none !important;
         }
+
+        /* Leaderboard Styles */
+        .leaderboard-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            font-size: 0.7rem;
+            opacity: 0.5;
+            border-color: #555;
+            box-shadow: none;
+        }
+
+        .tab-btn.active {
+            opacity: 1;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+
+        .leaderboard-table {
+            width: 100%;
+            max-width: 600px;
+            border-collapse: collapse;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid var(--neon-purple);
+            box-shadow: 0 0 15px var(--neon-purple);
+            font-size: 0.7rem;
+            text-align: center;
+        }
+
+        .leaderboard-table th {
+            padding: 15px;
+            color: var(--neon-purple);
+            border-bottom: 2px dashed var(--neon-purple);
+        }
+
+        .leaderboard-table td {
+            padding: 15px;
+            color: #fff;
+            border-bottom: 1px solid #333;
+        }
+
+        .rank-1 {
+            color: #ffd700 !important;
+            text-shadow: 0 0 10px #ffd700;
+        }
+
+        .rank-2 {
+            color: #c0c0c0 !important;
+            text-shadow: 0 0 10px #c0c0c0;
+        }
+
+        .rank-3 {
+            color: #cd7f32 !important;
+            text-shadow: 0 0 10px #cd7f32;
+        }
     </style>
 </head>
 
@@ -446,6 +508,51 @@
             <button id="btnHome" class="btn-purple">Home</button>
         </div>
     </div>
+
+    <div id="leaderboardScreen" class="screen hidden">
+        <h1 class="glow-cyan" style="font-size: 3rem; margin-bottom: 10px;">TOP PLAYERS</h1>
+
+        <div class="leaderboard-tabs">
+            <button class="tab-btn active" data-mode="EASY">EASY</button>
+            <button class="tab-btn" data-mode="NORMAL">NORMAL</button>
+            <button class="tab-btn" data-mode="HARD">HARD</button>
+            <button class="tab-btn" data-mode="EXTREME">EXTREME</button>
+        </div>
+
+        <table class="leaderboard-table">
+            <thead>
+                <tr>
+                    <th>RANK</th>
+                    <th>PLAYER</th>
+                    <th>SCORE</th>
+                    <th>TIME (s)</th>
+                </tr>
+            </thead>
+            <tbody id="leaderboardBody">
+                <tr>
+                    <td class="rank-1">1ST</td>
+                    <td>LVT288</td>
+                    <td>9999</td>
+                    <td>120</td>
+                </tr>
+                <tr>
+                    <td class="rank-2">2ND</td>
+                    <td>PLAYER2</td>
+                    <td>8500</td>
+                    <td>95</td>
+                </tr>
+                <tr>
+                    <td class="rank-3">3RD</td>
+                    <td>GUEST</td>
+                    <td>5000</td>
+                    <td>60</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <button id="btnBackFromLeaderboard" class="btn-purple" style="margin-top: 30px;">BACK TO HOME</button>
+    </div>
+
     <div id="customAlertBox" class="custom-alert-box hidden">
         <span class="custom-alert-icon">✖</span>
         <span id="customAlertMessage" class="custom-alert-message">Error message will appear here</span>

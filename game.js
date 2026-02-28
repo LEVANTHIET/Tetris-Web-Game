@@ -1,6 +1,6 @@
 // --- NHẬP KHẨU VŨ KHÍ FIREBASE ---
 import { db, auth } from "./firebase-config.js";
-import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 // --- NHẬP KHẨU HỆ THỐNG ÂM THANH ---
 const bgmMusic = document.getElementById("bgmMusic");
 const clearSound = document.getElementById("clearSound");
@@ -356,6 +356,66 @@ async function updateBestScore(currentScore, currentTime) {
         }
     }
 }
+
+// --- HỆ THỐNG LEADERBOARD ---
+window.loadLeaderboard = async function(mode) {
+    const tbody = document.getElementById('leaderboardBody');
+    if (!tbody) return;
+
+    // Hiển thị trạng thái đang tải cực ngầu
+    tbody.innerHTML = '<tr><td colspan="4" style="color: var(--neon-cyan);">Đang tải dữ liệu từ trạm vũ trụ...</td></tr>';
+
+    try {
+        const scoreField = mode + "_score";
+        const timeField = mode + "_time";
+
+        // Lệnh truy vấn: Vào bảng users, xếp điểm từ cao xuống thấp (desc), lấy Top 10
+        const q = query(collection(db, "users"), orderBy(scoreField, "desc"), limit(10));
+        const querySnapshot = await getDocs(q);
+
+        let htmlContent = '';
+        let rank = 1;
+
+        querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            const score = data[scoreField] || 0;
+            const time = data[timeField] || 0;
+            const username = data.username ? data.username.toUpperCase() : "UNKNOWN";
+
+            // Bỏ qua không in ra những user có điểm = 0 (Chưa từng chơi Mode này)
+            if (score === 0) return;
+
+            // Tạo hiệu ứng màu sắc cho Top 1, 2, 3
+            let rankClass = '';
+            let rankText = rank + 'TH';
+            if (rank === 1) { rankClass = 'rank-1'; rankText = '1ST'; }
+            else if (rank === 2) { rankClass = 'rank-2'; rankText = '2ND'; }
+            else if (rank === 3) { rankClass = 'rank-3'; rankText = '3RD'; }
+
+            // Lắp ráp từng hàng (Row) của bảng
+            htmlContent += `
+                <tr>
+                    <td class="${rankClass}">${rankText}</td>
+                    <td>${username}</td>
+                    <td style="color: var(--neon-cyan);">${score}</td>
+                    <td>${time}</td>
+                </tr>
+            `;
+            rank++;
+        });
+
+        // Nếu rỗng (chưa ai chơi)
+        if (htmlContent === '') {
+            tbody.innerHTML = '<tr><td colspan="4" style="color: #666;">Chưa có kỷ lục nào được ghi nhận ở chế độ này!</td></tr>';
+        } else {
+            tbody.innerHTML = htmlContent; // Đổ dữ liệu thật vào bảng
+        }
+
+    } catch (error) {
+        console.error("Lỗi tải Leaderboard: ", error);
+        tbody.innerHTML = '<tr><td colspan="4" style="color: var(--neon-red);">Lỗi kết nối máy chủ!</td></tr>';
+    }
+};
 
 let gameInterval;
 

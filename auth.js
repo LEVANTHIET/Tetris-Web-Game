@@ -58,9 +58,9 @@ if (btnSignUp) {
                         EXTREME_score: 0, EXTREME_time: 0
                     });
                 } catch (dbError) {
-                    console.error("Lỗi tạo dữ liệu Firestore: ", dbError);
+                    console.error("Firestore data error: ", dbError);
                 }
-                console.log("Tạo tài khoản thành công:", user);
+                console.log("The user created:", user);
                 window.showIntroScreen(); // Đá thẳng vào Intro sau khi đăng ký thành công
 
                 // Reset form cho đẹp
