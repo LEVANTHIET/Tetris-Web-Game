@@ -49,6 +49,8 @@ let pieceY;
 let nextPiece;
 let nextColor;
 let lastActionWasRotate = false;
+let comboCount = 0; // Đếm số lần ăn điểm liên tiếp
+let pieceCount = 0; // Đếm số khối gạch đã sinh ra (Cho Lõi Thánh I)
 
 // ==========================================
 // KHU VỰC 3: CẤU HÌNH GẠCH & MẢNG (PIECES)
@@ -146,6 +148,7 @@ function drawGhostPiece() {
 // KHU VỰC 5: LÕI CƠ CHẾ GAME (MECHANICS)
 // ==========================================
 function generateRandomPiece() {
+    pieceCount++;
     if (!nextPiece) {
         let r1 = Math.floor(Math.random() * PIECES.length);
         nextPiece = PIECES[r1][0];
@@ -156,7 +159,15 @@ function generateRandomPiece() {
     pieceX = 3;
     pieceY = 0;
 
-    let r2 = Math.floor(Math.random() * PIECES.length);
+    let r2;
+    if (hasAugment('thanh_i') && pieceCount % 7 === 0) {
+        r2 = 0; // ÉP BUỘC ra khối số 0 (I_Piece)
+    }
+    else if (hasAugment('ky_su') && Math.random() < 0.15) {
+        r2 = 7; // Index của khối 1x1 (Single_Piece)
+    } else {
+        r2 = Math.floor(Math.random() * PIECES.length);
+    }
     nextPiece = PIECES[r2][0];
     nextColor = PIECES[r2][1];
     drawNextPiece();
@@ -253,21 +264,65 @@ function lock() {
             linesCleared++;
         }
     }
+    // Xử lý đếm Combo
+    if (linesCleared > 0) {
+        comboCount++;
+    } else {
+        comboCount = 0; // Đứt nhịp là mất Combo
+    }
+
     if (linesCleared > 0) {
         clearSound.currentTime = 0; clearSound.play();
         let isTSpin = checkTSpin();
         let pointsEarned = 100 * Math.pow(2, linesCleared - 1);
+        
+        // 1. Nội tại Bạc: Thu Ngân
         if (hasAugment('thu_ngan') && linesCleared <= 2) pointsEarned = Math.floor(pointsEarned * 1.2); 
         
+        // 2. Nội tại Vàng: Vũ Công T-Spin & Phân loại Text
         if (isTSpin) {
-            pointsEarned *= 2; 
+            pointsEarned *= hasAugment('vu_cong') ? 3 : 2; // T-Spin x3 nếu có lõi
             createFloatingText("T-SPIN X" + linesCleared, "#bc13fe"); 
         } else {
             if (linesCleared === 1) createFloatingText("CLEAR", "#00f3ff");        
             else if (linesCleared === 2) createFloatingText("DOUBLE CLEAR", "#2bc56e");   
             else if (linesCleared === 3) createFloatingText("TRIPLE CLEAR", "#ff003c");   
-            else if (linesCleared >= 4) createFloatingText("TETRIS!!!", "#ffd700");
+            else if (linesCleared >= 4) {
+                if (hasAugment('vu_cong')) pointsEarned = Math.floor(pointsEarned * 0.8); // Bị nerf 20% nếu xài Vũ Công
+                createFloatingText("TETRIS!!!", "#ffd700");
+            }
+            if (hasAugment('ho_den')) {
+                    let blocksDevoured = 0;
+                    for (let r = 0; r < ROW; r++) {
+                        for (let c = 0; c < COL; c++) {
+                            // Xóa ngẫu nhiên 50% số gạch đang có trên sân
+                            if (board[r][c] !== VACANT && Math.random() < 0.5) {
+                                board[r][c] = VACANT;
+                                blocksDevoured++;
+                            }
+                        }
+                    }
+                    if (blocksDevoured > 0) {
+                        createFloatingText("BLACK HOLE!", "#bc13fe");
+                    }
+                }
         }
+
+        // 3. Nội tại Vàng: Combo Cuồng Nhiệt
+        if (hasAugment('combo') && comboCount > 1) {
+            pointsEarned = Math.floor(pointsEarned * (1 + (comboCount - 1) * 0.2)); // Tăng 20% mỗi stack
+            createFloatingText(comboCount + " COMBO!", "#ff9900");
+        }
+
+        // 4. Nội tại Vàng: Lưới Điện Neon (Clear 2 hàng trở lên thì giật sập hàng đáy)
+        if (hasAugment('luoi_dien') && linesCleared >= 2) {
+            board.splice(ROW - 1, 1); // Xóa dòng 19 (đáy cùng)
+            let emptyRow = [];
+            for (let c = 0; c < COL; c++) emptyRow.push(VACANT);
+            board.unshift(emptyRow);
+            createFloatingText("NEON SHOCK!", "#00f3ff");
+        }
+
         score += pointsEarned;
         document.getElementById("scoreDisplay").innerText = score;
         checkAugmentMilestones(score); 
@@ -312,6 +367,10 @@ document.addEventListener("keydown", function (event) {
         while (!collision(pieceX, pieceY + 1, piece)) pieceY++;
         lastActionWasRotate = false; 
         drop(); 
+        if (hasAugment('ngung_dong')) {
+            dropCounter = -2000; // Bộ đếm lùi về âm 2 giây -> Gạch mới sẽ lơ lửng 2s
+            createFloatingText("ZA WARUDO!", "#bc13fe"); // Chữ bay lên ngầu lòi
+        }
         return; 
     }
     drawBoard(); drawGhostPiece(); drawPiece(piece, pieceX, pieceY, color);
@@ -386,7 +445,7 @@ function gameLoop(timestamp = 0) {
 }
 
 window.startTetrisGame = function () {
-    gameOver = false; window.isPaused = false;
+    gameOver = false; window.isPaused = false; comboCount = 0;
     resetAugments(); 
     score = 0; document.getElementById("scoreDisplay").innerText = score;
     timeElapsed = 0; document.getElementById("timerDisplay").innerText = "00:00";
