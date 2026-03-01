@@ -1,3 +1,6 @@
+// ==========================================
+// --- NHẬP KHẨU FIREBASE ---
+// ==========================================
 import { auth, db } from "./firebase-config.js";
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import {
@@ -8,6 +11,9 @@ import {
     signOut
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 
+// ==========================================
+// --- KHAI BÁO BIẾN DOM ---
+// ==========================================
 const loginEmail = document.getElementById("loginEmail");
 const loginPassword = document.getElementById("loginPassword");
 const btnSignIn = document.getElementById("btnSignIn");
@@ -18,7 +24,52 @@ const registerPassword = document.getElementById("registerPassword");
 const registerConfirmPassword = document.getElementById("registerConfirmPassword");
 const btnSignUp = document.getElementById("btnSignUp");
 const btnForgotPassword = document.getElementById("btnForgotPassword");
+const btnNavAuth = document.getElementById("btnNavAuth");
 
+// ==========================================
+// --- TRẠNG THÁI NGƯỜI DÙNG (STATE) ---
+// ==========================================
+window.isLoggedIn = false;
+
+// Bộ lắng nghe trạng thái đăng nhập (Observer)
+onAuthStateChanged(auth, async (user) => { 
+    if (user) {
+        window.isLoggedIn = true;
+        if (btnNavAuth) btnNavAuth.innerText = "PROFILE: LOADING...";
+
+        try {
+            const userDoc = await getDoc(doc(db, "users", user.uid));
+            if (userDoc.exists()) {
+                const data = userDoc.data();
+                const actualUsername = data.username.toUpperCase();
+                
+                if (btnNavAuth) btnNavAuth.innerText = "PROFILE: " + actualUsername;
+
+                document.getElementById("profileUsernameDisplay").innerText = actualUsername;
+                document.getElementById("profileEmailDisplay").innerText = data.email;
+                
+                document.getElementById("statEasy").innerText = `${data.EASY_score || 0} pts | ${data.EASY_time || 0}s`;
+                document.getElementById("statNormal").innerText = `${data.NORMAL_score || 0} pts | ${data.NORMAL_time || 0}s`;
+                document.getElementById("statHard").innerText = `${data.HARD_score || 0} pts | ${data.HARD_time || 0}s`;
+                document.getElementById("statExtreme").innerText = `${data.EXTREME_score || 0} pts | ${data.EXTREME_time || 0}s`;
+            } else {
+                const emailPrefix = user.email.split('@')[0].toUpperCase();
+                if (btnNavAuth) btnNavAuth.innerText = "PROFILE: " + emailPrefix;
+            }
+        } catch (error) {
+            console.error("Error fetching Profile data:", error);
+        }
+    } else {
+        window.isLoggedIn = false;
+        if (btnNavAuth) btnNavAuth.innerText = "SIGN IN";
+    }
+});
+
+// ==========================================
+// --- BỘ LẮNG NGHE SỰ KIỆN (EVENT LISTENERS) ---
+// ==========================================
+
+// 1. Đăng ký (Sign Up)
 if (btnSignUp) {
     btnSignUp.addEventListener("click", () => {
         const email = registerEmail.value;
@@ -64,56 +115,16 @@ if (btnSignUp) {
                 document.getElementById('signInPanel').classList.remove('hidden');
             })
             .catch((error) => {
-                if (typeof window.showError === 'function') {
-                    window.showError("SYSTEM ERROR: " + error.message);
-                }
+                if (typeof window.showError === 'function') window.showError("SYSTEM ERROR: " + error.message);
             });
     });
 }
 
-window.isLoggedIn = false;
-const btnNavAuth = document.getElementById("btnNavAuth");
-
-onAuthStateChanged(auth, async (user) => { 
-    if (user) {
-        window.isLoggedIn = true;
-        if (btnNavAuth) btnNavAuth.innerText = "PROFILE: LOADING...";
-
-        try {
-            const userDoc = await getDoc(doc(db, "users", user.uid));
-            
-            if (userDoc.exists()) {
-                const data = userDoc.data();
-                const actualUsername = data.username.toUpperCase();
-                
-                if (btnNavAuth) btnNavAuth.innerText = "PROFILE: " + actualUsername;
-
-                document.getElementById("profileUsernameDisplay").innerText = actualUsername;
-                document.getElementById("profileEmailDisplay").innerText = data.email;
-                
-                document.getElementById("statEasy").innerText = `${data.EASY_score || 0} pts | ${data.EASY_time || 0}s`;
-                document.getElementById("statNormal").innerText = `${data.NORMAL_score || 0} pts | ${data.NORMAL_time || 0}s`;
-                document.getElementById("statHard").innerText = `${data.HARD_score || 0} pts | ${data.HARD_time || 0}s`;
-                document.getElementById("statExtreme").innerText = `${data.EXTREME_score || 0} pts | ${data.EXTREME_time || 0}s`;
-                
-            } else {
-                const emailPrefix = user.email.split('@')[0].toUpperCase();
-                if (btnNavAuth) btnNavAuth.innerText = "PROFILE: " + emailPrefix;
-            }
-        } catch (error) {
-            console.error("Error fetching Profile data:", error);
-        }
-
-    } else {
-        window.isLoggedIn = false;
-        if (btnNavAuth) btnNavAuth.innerText = "SIGN IN";
-    }
-});
-
+// 2. Đăng nhập (Sign In)
 if (btnSignIn) {
     btnSignIn.addEventListener("click", function () {
-        const email = loginEmail.value; // Fix ID from emailInput -> loginEmail
-        const password = loginPassword.value; // Fix ID from passwordInput -> loginPassword
+        const email = loginEmail.value; 
+        const password = loginPassword.value; 
 
         if (email === "" || password === "") {
             window.showError("SYSTEM: Please enter your Email and Password to login!");
@@ -122,11 +133,8 @@ if (btnSignIn) {
 
         signInWithEmailAndPassword(auth, email, password)
             .then((userCredential) => {
-                const user = userCredential.user;
-                console.log("Logged in user:", user);
-                if (typeof window.showIntroScreen === "function") {
-                    window.showIntroScreen();
-                }
+                console.log("Logged in user:", userCredential.user);
+                if (typeof window.showIntroScreen === "function") window.showIntroScreen();
             })
             .catch((error) => {
                 window.showError("LOGIN ERROR: " + error.message);
@@ -134,6 +142,7 @@ if (btnSignIn) {
     });
 }
 
+// 3. Quên mật khẩu
 if (btnForgotPassword) {
     btnForgotPassword.addEventListener("click", () => {
         const email = loginEmail.value;
@@ -143,45 +152,34 @@ if (btnForgotPassword) {
         }
 
         sendPasswordResetEmail(auth, email)
-            .then(() => {
-                window.showError("SUCCESS: A password reset link has been sent to your email!");
-            })
-            .catch((error) => {
-                window.showError("EMAIL ERROR: " + error.message);
-            });
+            .then(() => window.showError("SUCCESS: A password reset link has been sent to your email!"))
+            .catch((error) => window.showError("EMAIL ERROR: " + error.message));
     });
 }
 
+// ==========================================
+// --- API XUẤT KHẨU (GLOBAL FUNCTIONS) ---
+// ==========================================
 window.signOutUser = function() {
     signOut(auth).then(() => {
         const profileModal = document.getElementById('profileModal');
         if (profileModal) profileModal.classList.add('hidden');
-        
-        if (typeof window.showError === 'function') {
-            window.showError("SYSTEM: Successfully signed out!");
-        }
-        
-        if (typeof window.showIntroScreen === 'function') {
-            window.showIntroScreen();
-        }
+        if (typeof window.showError === 'function') window.showError("SYSTEM: Successfully signed out!");
+        if (typeof window.showIntroScreen === 'function') window.showIntroScreen();
     }).catch((error) => {
-        if (typeof window.showError === 'function') {
-            window.showError("SIGNOUT ERROR: " + error.message);
-        }
+        if (typeof window.showError === 'function') window.showError("SIGNOUT ERROR: " + error.message);
     });
 };
 
 window.resetUserPassword = function() {
     const user = auth.currentUser;
     if (user && user.email) {
-        sendPasswordResetEmail(auth, user.email).then(() => {
-            if (typeof window.showError === 'function') {
-                window.showError("SUCCESS: A password reset link has been sent to your email: " + user.email);
-            }
-        }).catch((error) => {
-            if (typeof window.showError === 'function') {
-                window.showError("EMAIL ERROR: " + error.message);
-            }
-        });
+        sendPasswordResetEmail(auth, user.email)
+            .then(() => {
+                if (typeof window.showError === 'function') window.showError("SUCCESS: A password reset link has been sent to your email: " + user.email);
+            })
+            .catch((error) => {
+                if (typeof window.showError === 'function') window.showError("EMAIL ERROR: " + error.message);
+            });
     }
 };
