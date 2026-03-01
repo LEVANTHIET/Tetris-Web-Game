@@ -1,6 +1,8 @@
 // --- NHẬP KHẨU VŨ KHÍ FIREBASE ---
 import { db, auth } from "./firebase-config.js";
 import { doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+// --- NHẬP KHẨU HỆ THỐNG LÕI NEON ---
+import { resetAugments, checkAugmentMilestones, hasAugment } from "./augments.js";
 // --- NHẬP KHẨU HỆ THỐNG ÂM THANH ---
 const bgmMusic = document.getElementById("bgmMusic");
 const clearSound = document.getElementById("clearSound");
@@ -397,6 +399,9 @@ function lock() {
         clearSound.play();
         let isTSpin = checkTSpin();
         let pointsEarned = 100 * Math.pow(2, linesCleared - 1);
+        if (hasAugment('thu_ngan') && linesCleared <= 2) {
+            pointsEarned = Math.floor(pointsEarned * 1.2); // Tăng 20% cho Clear 1 hoặc 2 hàng
+        }
         if (isTSpin) {
             pointsEarned *= 2; // T-Spin nhân đôi điểm
             createFloatingText("T-SPIN X" + linesCleared, "#bc13fe"); // Hiện chữ T-Spin màu Tím
@@ -409,6 +414,7 @@ function lock() {
         }
         score += pointsEarned;
         document.getElementById("scoreDisplay").innerText = score;
+        checkAugmentMilestones(score); // Kiểm tra nếu đạt mốc điểm để mở khóa Augment
     }
 }
 
@@ -681,6 +687,7 @@ function gameLoop(timestamp = 0) {
 window.startTetrisGame = function () {
     gameOver = false;
     window.isPaused = false;
+    resetAugments(); // Đặt lại Augments về trạng thái ban đầu khi bắt đầu ván mới
     score = 0;
     document.getElementById("scoreDisplay").innerText = score;
     timeElapsed = 0;
@@ -719,6 +726,20 @@ window.startTetrisGame = function () {
     dropCounter = 0;
     lastTime = performance.now(); // Lấy mốc thời gian siêu chính xác lúc bắt đầu
     gameLoop(lastTime);
+};
+
+// --- API CHO AUGMENTS.JS SỬ DỤNG ---
+window.modifyDropSpeed = function(multiplier) {
+    currentDropSpeed *= multiplier;
+};
+
+window.addBonusScore = function(points) {
+    score += points;
+    document.getElementById("scoreDisplay").innerText = score;
+};
+
+window.showFloatingText = function(text, color) {
+    createFloatingText(text, color);
 };
 
 // --- HÀM THOÁT GAME GIỮA CHỪNG (QUIT GAME) ---

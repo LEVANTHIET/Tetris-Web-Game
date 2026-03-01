@@ -418,6 +418,28 @@
             background: rgba(0, 243, 255, 0.05);
         }
 
+        /* --- HỆ THỐNG LÕI (AUGMENTS) --- */
+        .augment-card {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid;
+            padding: 20px;
+            border-radius: 10px;
+            width: 30%;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        .augment-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 0 20px currentColor, inset 0 0 10px currentColor;
+        }
+        .tier-silver { color: #c0c0c0; border-color: #c0c0c0; text-shadow: 0 0 10px #c0c0c0; }
+        .tier-gold { color: #ffd700; border-color: #ffd700; text-shadow: 0 0 10px #ffd700; }
+        .tier-prismatic { color: #bc13fe; border-color: #bc13fe; text-shadow: 0 0 10px #bc13fe; }
+
         .stat-box span {
             display: block;
             margin-top: 10px;
@@ -697,6 +719,15 @@
                 <button id="btnConfirmQuit" class="btn-red" style="padding: 10px 20px; font-size: 0.7rem; width: 50%;">YES, QUIT</button>
                 <button id="btnCancelQuit" class="btn-purple" style="padding: 10px 20px; font-size: 0.7rem; width: 50%;">CANCEL</button>
             </div>
+        </div>
+    </div>
+
+    <div id="augmentModal" class="profile-modal hidden" style="backdrop-filter: blur(10px); z-index: 2000;">
+        <div class="profile-card" style="width: 800px; max-width: 90vw; background: rgba(11, 12, 16, 0.95);">
+            <h2 id="augmentTitle" class="glow-cyan" style="font-size: 2rem; margin-bottom: 10px;">SYSTEM UPGRADE</h2>
+            <p style="color: #ccc; font-size: 0.7rem; margin-bottom: 30px;">Choose your Augment. Game is currently paused.</p>
+            <div id="augmentCards" style="display: flex; gap: 20px; justify-content: center;">
+                </div>
         </div>
     </div>
 
