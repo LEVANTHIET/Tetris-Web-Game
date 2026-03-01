@@ -52,9 +52,15 @@ for (let r = 0; r < ROW; r++) {
 }
 
 function drawBoard() {
+    // 1. Dọn dẹp sạch sẽ Canvas trước khi vẽ frame mới để lộ nền CSS Neon!
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
     for (let r = 0; r < ROW; r++) {
         for (let c = 0; c < COL; c++) {
-            drawSquare(c, r, board[r][c]);
+            // 2. CHỈ vẽ gạch nếu ô đó CÓ GẠCH (Khác VACANT)
+            if (board[r][c] !== VACANT) {
+                drawSquare(c, r, board[r][c]);
+            }
         }
     }
 }
@@ -288,6 +294,7 @@ document.addEventListener("keydown", function (event) {
     }
 
     drawBoard();
+    drawGhostPiece(); // Vẽ bóng mờ trước khi vẽ gạch thật để nó nằm dưới
     drawPiece(piece, pieceX, pieceY, color);
 });
 
@@ -302,6 +309,7 @@ function drop() {
 
         if (collision(pieceX, pieceY, piece)) {
             drawBoard();
+            drawGhostPiece(); // Vẽ bóng mờ trước khi vẽ gạch thật để nó nằm dưới
             drawPiece(piece, pieceX, pieceY, color);
             cancelAnimationFrame(animationId);
             clearInterval(timerInterval);
@@ -319,7 +327,43 @@ function drop() {
     }
 
     drawBoard();
+    drawGhostPiece(); // Vẽ bóng mờ trước khi vẽ gạch thật để nó nằm dưới
     drawPiece(piece, pieceX, pieceY, color);
+}
+
+// --- HỆ THỐNG GHOST BLOCK (BÓNG MỜ) ---
+
+// 1. Hàm tính toán tọa độ đáy (Mô phỏng rơi)
+function getGhostY() {
+    let ghostY = pieceY;
+    // Cứ thử tăng Y lên từng nấc cho đến khi phát hiện va chạm
+    while (!collision(pieceX, ghostY + 1, piece)) {
+        ghostY++;
+    }
+    return ghostY;
+}
+
+// 2. Hàm vẽ bóng mờ chuẩn phong cách Neon
+function drawGhostPiece() {
+    const ghostY = getGhostY();
+    
+    for (let r = 0; r < piece.length; r++) {
+        for (let c = 0; c < piece.length; c++) {
+            if (piece[r][c] === 1) {
+                // Tô màu nền trong suốt (chỉ hơi mờ mờ)
+                ctx.fillStyle = "rgba(255, 255, 255, 0.05)"; 
+                ctx.fillRect((pieceX + c) * SQ, (ghostY + r) * SQ, SQ, SQ);
+                
+                // Kẻ viền (Stroke) phát sáng theo màu của viên gạch
+                ctx.strokeStyle = "#aaaaaa"; // Màu xám sáng cho viền bóng mờ
+                ctx.lineWidth = 2; // Viền dày một chút cho ngầu
+                ctx.strokeRect((pieceX + c) * SQ, (ghostY + r) * SQ, SQ, SQ);
+                
+                // Trả lại viền mỏng bình thường để không ảnh hưởng đến vẽ gạch thật
+                ctx.lineWidth = 1; 
+            }
+        }
+    }
 }
 
 // --- BOSS CUỐI: LOGIC LƯU ĐIỂM FIREBASE ---
@@ -498,6 +542,8 @@ window.startTetrisGame = function () {
     pieceY = 0;
     generateRandomPiece();
     drawBoard();
+    drawGhostPiece();
+    drawPiece(piece, pieceX, pieceY, color); 
     const nextCanvas = document.getElementById("nextBoard");
     if (nextCanvas) {
         // Dùng opacity = 0 để làm nó trong suốt (tàng hình) nhưng vẫn giữ nguyên vị trí, không làm méo UI
