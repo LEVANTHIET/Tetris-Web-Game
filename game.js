@@ -95,12 +95,34 @@ const T_Piece = [
     [0, 0, 0]
 ];
 
+// 1. Khối chữ S (Màu xanh lá theo yêu cầu)
+const S_Piece = [
+    [0, 1, 1],
+    [1, 1, 0],
+    [0, 0, 0]
+];
+
+// 2. Khối chữ Z (Màu đỏ - Tặng kèm cho đủ bộ)
+const Z_Piece = [
+    [1, 1, 0],
+    [0, 1, 1],
+    [0, 0, 0]
+];
+
+// 3. Khối 1x1 (Cứu tinh nhân loại)
+const Single_Piece = [
+    [1]
+];
+
 const PIECES = [
     [I_Piece, "cyan"],
     [J_Piece, "blue"],
     [L_Piece, "orange"],
     [O_Piece, "yellow"],
-    [T_Piece, "purple"]
+    [T_Piece, "purple"],
+    [S_Piece, "green"],
+    [Z_Piece, "red"],
+    [Single_Piece, "white"]
 ];
 
 let piece;
@@ -172,6 +194,7 @@ function drawPiece(pieceToDraw, startX, startY, pieceColor) {
     }
 }
 
+// --- HÀM XOAY NÂNG CẤP (CÓ WALL KICK) ---
 function rotatePiece() {
     let rotated = [];
     let len = piece.length;
@@ -183,9 +206,21 @@ function rotatePiece() {
         }
     }
 
+    // THUẬT TOÁN WALL KICK (ĐÁ TƯỜNG)
     if (!collision(pieceX, pieceY, rotated)) {
-        piece = rotated;
+        piece = rotated;               // Xoay bình thường
+        lastActionWasRotate = true;
+    } else if (!collision(pieceX - 1, pieceY, rotated)) {
+        pieceX--; piece = rotated;     // Kẹt? Thử văng sang trái 1 ô
+        lastActionWasRotate = true;
+    } else if (!collision(pieceX + 1, pieceY, rotated)) {
+        pieceX++; piece = rotated;     // Kẹt? Thử văng sang phải 1 ô
+        lastActionWasRotate = true;
+    } else if (!collision(pieceX, pieceY - 1, rotated)) {
+        pieceY--; piece = rotated;     // Kẹt? Thử văng lên trên 1 ô (Lách đáy)
+        lastActionWasRotate = true;
     }
+    // Nếu vẫn kẹt thì hủy xoay, giữ nguyên
 }
 
 function collision(x, y, pieceToDetect) {
@@ -205,6 +240,114 @@ function collision(x, y, pieceToDetect) {
         }
     }
     return false;
+}
+
+// ==========================================
+// --- HỆ THỐNG HIỆU ỨNG (PARTICLES & NEON TEXT) ---
+// ==========================================
+let particles = [];
+let floatingTexts = [];
+
+// 1. Hàm tạo hạt văng tung tóe khi nổ gạch
+function createParticles(y) {
+    const colors = ["#00f3ff", "#ff003c", "#bc13fe", "#ffd700", "#ffffff"];
+    for (let c = 0; c < COL; c++) {
+        for (let i = 0; i < 4; i++) { // 4 hạt cho mỗi ô gạch
+            particles.push({
+                x: c * SQ + Math.random() * SQ,
+                y: y * SQ + Math.random() * SQ,
+                vx: (Math.random() - 0.5) * 10, // Văng ngang
+                vy: (Math.random() - 0.5) * 10, // Văng dọc
+                life: 1.0,                      // Độ mờ giảm dần
+                color: colors[Math.floor(Math.random() * colors.length)]
+            });
+        }
+    }
+}
+
+// 2. Hàm tạo chữ nổi Neon (Clear, T-Spin...)
+function createFloatingText(text, color) {
+    floatingTexts.push({
+        text: text,
+        x: canvas.width / 2,
+        y: canvas.height / 2, // Hiện ra từ giữa màn hình
+        life: 1.0,
+        color: color
+    });
+}
+
+// 3. Hàm Render hiệu ứng (Sẽ được gọi liên tục mỗi khung hình)
+function updateAndDrawEffects() {
+    // Vẽ Hạt
+    for (let i = particles.length - 1; i >= 0; i--) {
+        let p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.03; // Hạt mờ dần
+        
+        if (p.life <= 0) {
+            particles.splice(i, 1); // Chết thì xóa
+        } else {
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = p.color;
+            ctx.fillRect(p.x, p.y, 4, 4);
+            ctx.shadowBlur = 0; 
+        }
+    }
+
+    // Vẽ Chữ Neon
+    ctx.textAlign = "center";
+    ctx.font = "15px 'Press Start 2P'";
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        let ft = floatingTexts[i];
+        ft.y -= 1.5; // Chữ bay từ từ lên trên
+        ft.life -= 0.015; // Chữ mờ dần
+        
+        if (ft.life <= 0) {
+            floatingTexts.splice(i, 1);
+        } else {
+            ctx.globalAlpha = ft.life;
+            ctx.fillStyle = ft.color;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.shadowBlur = 0; 
+        }
+    }
+    ctx.globalAlpha = 1.0; // Reset lại Alpha cho game
+}
+
+// --- MÁY QUÉT T-SPIN ---
+function checkTSpin() {
+    // 1. Phải là khối chữ T (màu purple) và hành động cuối phải là Xoay
+    if (color !== "purple" || !lastActionWasRotate) return false;
+
+    // 2. Tìm tọa độ tâm của khối T (ô vuông ở giữa ma trận 3x3)
+    let centerC = pieceX + 1;
+    let centerR = pieceY + 1;
+
+    // 3. Quét 4 góc chéo quanh tâm
+    let corners = [
+        [centerC - 1, centerR - 1], // Góc trên trái
+        [centerC + 1, centerR - 1], // Góc trên phải
+        [centerC - 1, centerR + 1], // Góc dưới trái
+        [centerC + 1, centerR + 1]  // Góc dưới phải
+    ];
+
+    let filledCorners = 0;
+    corners.forEach(corner => {
+        let c = corner[0];
+        let r = corner[1];
+        // Tính là "bị chặn" nếu đụng tường hoặc đụng gạch đã khóa
+        if (c < 0 || c >= COL || r >= ROW || (r >= 0 && board[r][c] !== VACANT)) {
+            filledCorners++;
+        }
+    });
+
+    // Nếu 3/4 góc bị chặn -> Chính là T-Spin!
+    return filledCorners >= 3; 
 }
 
 function lock() {
@@ -234,6 +377,7 @@ function lock() {
         }
 
         if (isRowFull) {
+            createParticles(r); // Tạo hiệu ứng nổ khi xóa hàng
             board.splice(r, 1);
 
             let emptyRow = [];
@@ -244,15 +388,25 @@ function lock() {
             board.unshift(emptyRow);
             linesCleared++;
         }
-        // 3. Cộng điểm (Nâng cấp Level 1: Nhân đôi điểm)
-        if (linesCleared > 0) {
-            clearSound.currentTime = 0;
-            clearSound.play();
-            let pointsEarned = 100 * Math.pow(2, linesCleared - 1);
-            score += pointsEarned;
-
-            document.getElementById("scoreDisplay").innerText = score;
+    }
+    // 3. Cộng điểm (Nâng cấp Level 1: Nhân đôi điểm)
+    if (linesCleared > 0) {
+        clearSound.currentTime = 0;
+        clearSound.play();
+        let isTSpin = checkTSpin();
+        let pointsEarned = 100 * Math.pow(2, linesCleared - 1);
+        if (isTSpin) {
+            pointsEarned *= 2; // T-Spin nhân đôi điểm
+            createFloatingText("T-SPIN X" + linesCleared, "#bc13fe"); // Hiện chữ T-Spin màu Tím
+        } else {
+            // Hiện chữ theo Combo
+            if (linesCleared === 1) createFloatingText("CLEAR", "#00f3ff");        // Cyan
+            else if (linesCleared === 2) createFloatingText("DOUBLE CLEAR", "#00f3ff");   // Cyan
+            else if (linesCleared === 3) createFloatingText("TRIPLE CLEAR", "#ff003c");   // Red
+            else if (linesCleared === 4) createFloatingText("TETRIS!!!", "#ffd700");// Vàng
         }
+        score += pointsEarned;
+        document.getElementById("scoreDisplay").innerText = score;
     }
 }
 
@@ -277,11 +431,11 @@ document.addEventListener("keydown", function (event) {
 
     // 3. XỬ LÝ LOGIC CHUYỂN ĐỘNG
     if (pressed === kLeft && !collision(pieceX - 1, pieceY, piece)) {
-        pieceX--;
+        pieceX--; lastActionWasRotate = false; // Reset cờ xoay khi di chuyển ngang
     } else if (pressed === kRight && !collision(pieceX + 1, pieceY, piece)) {
-        pieceX++;
+        pieceX++; lastActionWasRotate = false; // Reset cờ xoay khi di chuyển ngang
     } else if (pressed === kDown && !collision(pieceX, pieceY + 1, piece)) {
-        pieceY++;
+        pieceY++; lastActionWasRotate = false; // Reset cờ xoay khi di chuyển xuống
     } else if (pressed === kRotate) {
         rotatePiece();
     } else if (pressed === kDrop || event.key === window.gameKeys.drop) { 
@@ -289,6 +443,7 @@ document.addEventListener("keydown", function (event) {
         while (!collision(pieceX, pieceY + 1, piece)) {
             pieceY++;
         }
+        lastActionWasRotate = false; // Reset cờ xoay khi hard drop
         drop(); // Gọi hàm drop() để khóa gạch và tính điểm
         return; 
     }
@@ -512,8 +667,11 @@ function gameLoop(timestamp = 0) {
         drop();
         dropCounter = 0; // Reset lại bộ đếm
     }
+    drawBoard();
+    drawGhostPiece();
+    drawPiece(piece, pieceX, pieceY, color);
+    updateAndDrawEffects(); // Gọi máy chiếu Hiệu ứng
 
-    // Đệ quy: Gọi lại chính nó cho khung hình tiếp theo
     animationId = requestAnimationFrame(gameLoop);
 }
 
