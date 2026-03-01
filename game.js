@@ -130,6 +130,7 @@ let piece;
 let color;
 let pieceX;
 let pieceY;
+let lastActionWasRotate = false;
 
 // --- KHU VỰC COPY THIẾU: Thêm lại các biến cho Next Block ---
 let nextPiece;
