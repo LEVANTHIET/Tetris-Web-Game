@@ -9,6 +9,7 @@ const gameOverSound = document.getElementById("gameOverSound");
 const canvas = document.getElementById("gameBoard");
 const ctx = canvas.getContext("2d");
 let gameOver = false;
+window.isPaused = false; // Cờ hiệu đóng băng thời gian
 let score = 0;
 let bestScore = 0;
 const ROW = 20;
@@ -401,9 +402,9 @@ function lock() {
         } else {
             // Hiện chữ theo Combo
             if (linesCleared === 1) createFloatingText("CLEAR", "#00f3ff");        // Cyan
-            else if (linesCleared === 2) createFloatingText("DOUBLE CLEAR", "#00f3ff");   // Cyan
+            else if (linesCleared === 2) createFloatingText("DOUBLE CLEAR", "#2bc56e");   // Xanh lá tươi mát
             else if (linesCleared === 3) createFloatingText("TRIPLE CLEAR", "#ff003c");   // Red
-            else if (linesCleared === 4) createFloatingText("TETRIS!!!", "#ffd700");// Vàng
+            else if (linesCleared >= 4) createFloatingText("TETRIS!!!", "#ffd700");// Vàng
         }
         score += pointsEarned;
         document.getElementById("scoreDisplay").innerText = score;
@@ -419,7 +420,7 @@ document.addEventListener("keydown", function (event) {
         }
     }
 
-    if (gameOver) return;
+    if (gameOver || window.isPaused) return;
 
     // 2. CHUẨN HÓA PHÍM (Để user gõ 'r' hay 'R' đều nhận)
     const pressed = event.key.toLowerCase();
@@ -660,30 +661,32 @@ function gameLoop(timestamp = 0) {
     // Tính toán thời gian trôi qua giữa 2 khung hình (Delta Time)
     const deltaTime = timestamp - lastTime;
     lastTime = timestamp;
-    dropCounter += deltaTime;
+    if (!window.isPaused) {
+        dropCounter += deltaTime;
+        if (dropCounter > currentDropSpeed) {
+            drop();
+            dropCounter = 0;
+        }
 
-    // Nếu thời gian tích lũy vượt quá tốc độ rơi -> Cho gạch rơi 1 nấc
-    if (dropCounter > currentDropSpeed) {
-        drop();
-        dropCounter = 0; // Reset lại bộ đếm
+        drawBoard();
+        drawGhostPiece();
+        drawPiece(piece, pieceX, pieceY, color);
+        updateAndDrawEffects();
     }
-    drawBoard();
-    drawGhostPiece();
-    drawPiece(piece, pieceX, pieceY, color);
-    updateAndDrawEffects(); // Gọi máy chiếu Hiệu ứng
 
     animationId = requestAnimationFrame(gameLoop);
 }
 
 window.startTetrisGame = function () {
     gameOver = false;
+    window.isPaused = false;
     score = 0;
     document.getElementById("scoreDisplay").innerText = score;
     timeElapsed = 0;
     document.getElementById("timerDisplay").innerText = "00:00";
     if (timerInterval) clearInterval(timerInterval);
     timerInterval = setInterval(() => {
-        if (!gameOver) {
+        if (!gameOver && !window.isPaused) { // Chỉ tính thời gian khi game chưa kết thúc và không bị đóng băng
             timeElapsed++;
             let minutes = String(Math.floor(timeElapsed / 60)).padStart(2, '0');
             let seconds = String(timeElapsed % 60).padStart(2, '0');
@@ -715,4 +718,27 @@ window.startTetrisGame = function () {
     dropCounter = 0;
     lastTime = performance.now(); // Lấy mốc thời gian siêu chính xác lúc bắt đầu
     gameLoop(lastTime);
+};
+
+// --- HÀM THOÁT GAME GIỮA CHỪNG (QUIT GAME) ---
+window.quitGame = function() {
+    // 1. Khóa game lại để chặn gạch rơi và tính điểm
+    gameOver = true; 
+    
+    // 2. Tắt vòng lặp requestAnimationFrame và đồng hồ Timer
+    if (animationId) cancelAnimationFrame(animationId);
+    if (timerInterval) clearInterval(timerInterval);
+    
+    // 3. Tắt nhạc trong trận, bật lại nhạc sảnh (Standby)
+    bgmMusic.pause();
+    const standbyMusic = document.getElementById('standbySound');
+    if (standbyMusic) {
+        standbyMusic.volume = localStorage.getItem('volStandby') || 0.4;
+        standbyMusic.play().catch(e => console.log("Lỗi bật nhạc sảnh: ", e));
+    }
+    
+    // 4. Đá về màn hình chính
+    if (typeof window.showIntroScreen === "function") {
+        window.showIntroScreen();
+    }
 };

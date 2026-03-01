@@ -530,12 +530,14 @@
             <button id="btnNormal" class="btn-purple" style="width: 100%;">NORMAL</button>
             <button id="btnHard" class="btn-red" style="width: 100%;">HARD</button>
             <button id="btnExtreme" class="btn-red flashing" style="width: 100%;">EXTREME</button>
+            <button id="btnBackFromMode" class="btn-green" style="width: 100%; margin-top: 20px;">BACK TO MENU</button>
         </div>
     </div>
 
     <div id="gameScreen" class="screen hidden">
         <div class="game-wrapper">
             <div class="side-panel">
+                <button id="btnBackFromGame" class="btn-red" style="width: 100%; margin: 0 0 20px 0;">QUIT GAME</button>
                 <div class="panel-box">
                     <h3>INSTRUCTIONS</h3>
                     <p><span id="instLeft" style="color: var(--neon-cyan);">LEFT</span> - Move Left</p>
@@ -681,6 +683,20 @@
             </div>
             <button id="btnCloseSettings"
                 style="border: none; box-shadow: none; color: #888; font-size: 0.6rem; margin-top: 20px;">Close</button>
+        </div>
+    </div>
+
+    <div id="quitConfirmModal" class="profile-modal hidden">
+        <div class="profile-card" style="width: 400px;">
+            <h2 class="glow-red" style="font-size: 1.5rem; margin-bottom: 20px;">SYSTEM WARNING</h2>
+            <p style="font-size: 0.7rem; color: #fff; line-height: 1.8; margin-bottom: 30px;">
+                Are you sure you want to quit?<br><br>
+                <span style="color: var(--neon-red);">Current score will NOT be saved!</span>
+            </p>
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <button id="btnConfirmQuit" class="btn-red" style="padding: 10px 20px; font-size: 0.7rem; width: 50%;">YES, QUIT</button>
+                <button id="btnCancelQuit" class="btn-purple" style="padding: 10px 20px; font-size: 0.7rem; width: 50%;">CANCEL</button>
+            </div>
         </div>
     </div>
 

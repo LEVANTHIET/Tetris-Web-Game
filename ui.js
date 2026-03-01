@@ -16,6 +16,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnKeyRotate = document.getElementById('btnKeyRotate');
     const btnKeyDrop = document.getElementById('btnKeyDrop');
 
+    const instLeft = document.getElementById('instLeft');
+    const instRight = document.getElementById('instRight');
+    const instDown = document.getElementById('instDown');
+    const instRotate = document.getElementById('instRotate');
+    const instDrop = document.getElementById('instDrop');
+    const btnBackFromMode = document.getElementById('btnBackFromMode');
+    const btnBackFromGame = document.getElementById('btnBackFromGame');
+    const quitConfirmModal = document.getElementById('quitConfirmModal');
+    const btnConfirmQuit = document.getElementById('btnConfirmQuit');
+    const btnCancelQuit = document.getElementById('btnCancelQuit');
+
     const leaderboardScreen = document.getElementById('leaderboardScreen');
     const btnLeaderboard = document.getElementById('btnLeaderboard');
     const btnBackFromLeaderboard = document.getElementById('btnBackFromLeaderboard');
@@ -159,6 +170,48 @@ document.addEventListener('DOMContentLoaded', () => {
                 standbyMusic.currentTime = 0;
                 standbyMusic.play();
             }
+        });
+    }
+    
+    // 1. Back từ màn hình Mode
+    if (btnBackFromMode) {
+        btnBackFromMode.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (typeof window.showIntroScreen === 'function') window.showIntroScreen();
+        });
+    }
+
+    // 2. Quit từ màn hình Game
+    // Bấm nút Quit Game -> Bật Pause và Hiện Bảng Hỏi
+    if (btnBackFromGame) {
+        btnBackFromGame.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (quitConfirmModal) quitConfirmModal.classList.remove('hidden');
+            
+            // Đóng băng game và dừng nhạc
+            window.isPaused = true;
+            if (bgmMusic) bgmMusic.pause();
+        });
+    }
+
+    // Bấm YES -> Thoát thật
+    if (btnConfirmQuit) {
+        btnConfirmQuit.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (quitConfirmModal) quitConfirmModal.classList.add('hidden');
+            if (typeof window.quitGame === 'function') window.quitGame();
+        });
+    }
+
+    // Bấm CANCEL -> Tắt bảng và chơi tiếp
+    if (btnCancelQuit) {
+        btnCancelQuit.addEventListener('click', () => {
+            if (typeof playClickSound === 'function') playClickSound();
+            if (quitConfirmModal) quitConfirmModal.classList.add('hidden');
+            
+            // Mở khóa game và bật lại nhạc
+            window.isPaused = false;
+            if (bgmMusic) bgmMusic.play().catch(e => console.log(e));
         });
     }
 
