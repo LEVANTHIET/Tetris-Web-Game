@@ -208,7 +208,7 @@ function lock() {
 
             if (pieceY + r < 0) {
                 alert("GAME OVER!");
-                clearInterval(gameInterval);
+                cancelAnimationFrame(animationId);
                 clearInterval(timerInterval);
                 return;
             }
@@ -303,7 +303,7 @@ function drop() {
         if (collision(pieceX, pieceY, piece)) {
             drawBoard();
             drawPiece(piece, pieceX, pieceY, color);
-            clearInterval(gameInterval);
+            cancelAnimationFrame(animationId);
             clearInterval(timerInterval);
             gameOver = true;
             bgmMusic.pause();
@@ -449,7 +449,29 @@ window.loadLeaderboard = async function(mode) {
     }
 };
 
-let gameInterval;
+// --- HỆ THỐNG GAME LOOP MỚI (requestAnimationFrame) ---
+let dropCounter = 0; // Bộ đếm thời gian tích lũy
+let lastTime = 0;    // Lưu lại thời điểm của frame trước đó
+let animationId = null; // Biến giữ ID để dừng vòng lặp khi Game Over
+
+// Hàm cốt lõi đếm nhịp cho toàn bộ Game
+function gameLoop(timestamp = 0) {
+    if (gameOver) return;
+
+    // Tính toán thời gian trôi qua giữa 2 khung hình (Delta Time)
+    const deltaTime = timestamp - lastTime;
+    lastTime = timestamp;
+    dropCounter += deltaTime;
+
+    // Nếu thời gian tích lũy vượt quá tốc độ rơi -> Cho gạch rơi 1 nấc
+    if (dropCounter > currentDropSpeed) {
+        drop();
+        dropCounter = 0; // Reset lại bộ đếm
+    }
+
+    // Đệ quy: Gọi lại chính nó cho khung hình tiếp theo
+    animationId = requestAnimationFrame(gameLoop);
+}
 
 window.startTetrisGame = function () {
     gameOver = false;
@@ -484,6 +506,9 @@ window.startTetrisGame = function () {
     // Bật nhạc nền xập xình khi bắt đầu chơi, đồng thời reset lại từ đầu để đảm bảo không bị lệch nhạc
     bgmMusic.currentTime = 0;
     bgmMusic.play().catch(e => console.log("Chờ user tương tác mới được bật nhạc"));
-    if (typeof gameInterval !== 'undefined') clearInterval(gameInterval);
-    gameInterval = setInterval(drop, currentDropSpeed);
+    // --- KHỞI ĐỘNG VÒNG LẶP rAF ---
+    if (animationId) cancelAnimationFrame(animationId);
+    dropCounter = 0;
+    lastTime = performance.now(); // Lấy mốc thời gian siêu chính xác lúc bắt đầu
+    gameLoop(lastTime);
 };

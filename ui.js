@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const btnNewGame = document.getElementById('btnNewGame');
     const btnHome = document.getElementById('btnHome');
-    const btnPlayAgain = document.querySelector('.btn-PlayAgain');
+    const btnPlayAgain = document.getElementById('btnPlayAgain');
     const startSound = document.getElementById('startSound');
     const standbyMusic = document.getElementById('standbySound');
 
