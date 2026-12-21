@@ -342,13 +342,39 @@ window.gameKeys = {
 
 document.addEventListener("keydown", function (event) {
     const gameScreen = document.getElementById("gameScreen");
-    if (gameScreen && !gameScreen.classList.contains('hidden')) {
-        if (Object.values(window.gameKeys).includes(event.key)) event.preventDefault(); 
+    const isGameScreenActive = gameScreen && !gameScreen.classList.contains('hidden');
+    if (isGameScreenActive) {
+        if (Object.values(window.gameKeys).includes(event.key)) event.preventDefault();
     }
 
-    if (gameOver || window.isPaused) return;
-
     const pressed = event.key.toLowerCase();
+    const activeTag = event.target && event.target.tagName ? event.target.tagName.toUpperCase() : '';
+    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
+
+    if (isGameScreenActive && !gameOver && !isTyping && !window.isListeningForKey && !event.repeat) {
+        const isBoundToP = Object.values(window.gameKeys).some(k => k.toLowerCase() === 'p');
+        const isPauseKey = event.key === 'Escape' || (pressed === 'p' && !isBoundToP);
+        if (isPauseKey) {
+            const augmentModal = document.getElementById('augmentModal');
+            const quitConfirmModal = document.getElementById('quitConfirmModal');
+            const isAugmentOpen = augmentModal && !augmentModal.classList.contains('hidden');
+            const isQuitOpen = quitConfirmModal && !quitConfirmModal.classList.contains('hidden');
+
+            if (!isAugmentOpen) {
+                event.preventDefault();
+                if (isQuitOpen && event.key === 'Escape') {
+                    quitConfirmModal.classList.add('hidden');
+                    window.resumeGame();
+                } else if (!isQuitOpen) {
+                    window.togglePause();
+                }
+            }
+            return;
+        }
+    }
+
+    if (!isGameScreenActive || gameOver || window.isPaused) return;
+
     const kLeft = window.gameKeys.left.toLowerCase();
     const kRight = window.gameKeys.right.toLowerCase();
     const kDown = window.gameKeys.down.toLowerCase();
@@ -444,8 +470,54 @@ function gameLoop(timestamp = 0) {
     animationId = requestAnimationFrame(gameLoop);
 }
 
+window.pauseGame = function () {
+    const gameScreen = document.getElementById("gameScreen");
+    const augmentModal = document.getElementById("augmentModal");
+    const quitConfirmModal = document.getElementById("quitConfirmModal");
+    if (gameOver || !gameScreen || gameScreen.classList.contains("hidden")) return;
+    if (augmentModal && !augmentModal.classList.contains("hidden")) return;
+    if (quitConfirmModal && !quitConfirmModal.classList.contains("hidden")) return;
+
+    window.isPaused = true;
+    if (bgmMusic) bgmMusic.pause();
+    const pauseModal = document.getElementById("pauseModal");
+    if (pauseModal) pauseModal.classList.remove("hidden");
+    const btnPauseGame = document.getElementById("btnPauseGame");
+    if (btnPauseGame) btnPauseGame.innerText = "RESUME";
+};
+
+window.resumeGame = function () {
+    const augmentModal = document.getElementById("augmentModal");
+    const quitConfirmModal = document.getElementById("quitConfirmModal");
+    if (gameOver) return;
+    if (augmentModal && !augmentModal.classList.contains("hidden")) return;
+    if (quitConfirmModal && !quitConfirmModal.classList.contains("hidden")) return;
+
+    window.isPaused = false;
+    lastTime = performance.now();
+    const pauseModal = document.getElementById("pauseModal");
+    if (pauseModal) pauseModal.classList.add("hidden");
+    const btnPauseGame = document.getElementById("btnPauseGame");
+    if (btnPauseGame) btnPauseGame.innerText = "PAUSE";
+    if (bgmMusic) bgmMusic.play().catch(e => console.log(e));
+};
+
+window.togglePause = function () {
+    const pauseModal = document.getElementById("pauseModal");
+    const isPauseOverlayOpen = pauseModal && !pauseModal.classList.contains("hidden");
+    if (isPauseOverlayOpen) {
+        window.resumeGame();
+    } else if (!window.isPaused) {
+        window.pauseGame();
+    }
+};
+
 window.startTetrisGame = function () {
     gameOver = false; window.isPaused = false; comboCount = 0;
+    const pauseModal = document.getElementById("pauseModal");
+    if (pauseModal) pauseModal.classList.add("hidden");
+    const btnPauseGame = document.getElementById("btnPauseGame");
+    if (btnPauseGame) btnPauseGame.innerText = "PAUSE";
     resetAugments(); 
     score = 0; document.getElementById("scoreDisplay").innerText = score;
     timeElapsed = 0; document.getElementById("timerDisplay").innerText = "00:00";
@@ -478,6 +550,11 @@ window.startTetrisGame = function () {
 
 window.quitGame = function() {
     gameOver = true; 
+    window.isPaused = false;
+    const pauseModal = document.getElementById("pauseModal");
+    if (pauseModal) pauseModal.classList.add("hidden");
+    const btnPauseGame = document.getElementById("btnPauseGame");
+    if (btnPauseGame) btnPauseGame.innerText = "PAUSE";
     if (animationId) cancelAnimationFrame(animationId);
     if (timerInterval) clearInterval(timerInterval);
     bgmMusic.pause();
