@@ -162,6 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 btnElement.classList.remove('flashing');
                 btnElement.style.color = "var(--neon-purple)";
                 btnElement.style.borderColor = "var(--neon-purple)";
+                loadControlSettings();
                 
                 document.removeEventListener('keydown', keydownHandler);
                 isListeningForKey = false;

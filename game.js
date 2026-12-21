@@ -33,6 +33,7 @@ let bestScore = 0;
 // Biến Timer & Độ Khó
 let timeElapsed = 0; 
 let timerInterval;   
+let baseDropSpeed = 500;
 let currentDropSpeed = 500; 
 let isExtremeMode = false;  
 
@@ -147,10 +148,12 @@ function drawGhostPiece() {
 // ==========================================
 // KHU VỰC 5: LÕI CƠ CHẾ GAME (MECHANICS)
 // ==========================================
+const STANDARD_PIECE_COUNT = 7; // 7 khối Tetris chuẩn (index 0..6); index 7 (1x1) chỉ sinh khi có lõi ky_su
+
 function generateRandomPiece() {
     pieceCount++;
     if (!nextPiece) {
-        let r1 = Math.floor(Math.random() * PIECES.length);
+        let r1 = Math.floor(Math.random() * STANDARD_PIECE_COUNT);
         nextPiece = PIECES[r1][0];
         nextColor = PIECES[r1][1];
     }
@@ -166,7 +169,7 @@ function generateRandomPiece() {
     else if (hasAugment('ky_su') && Math.random() < 0.15) {
         r2 = 7; // Index của khối 1x1 (Single_Piece)
     } else {
-        r2 = Math.floor(Math.random() * PIECES.length);
+        r2 = Math.floor(Math.random() * STANDARD_PIECE_COUNT);
     }
     nextPiece = PIECES[r2][0];
     nextColor = PIECES[r2][1];
@@ -290,8 +293,7 @@ function lock() {
             else if (linesCleared >= 4) {
                 if (hasAugment('vu_cong')) pointsEarned = Math.floor(pointsEarned * 0.8); // Bị nerf 20% nếu xài Vũ Công
                 createFloatingText("TETRIS!!!", "#ffd700");
-            }
-            if (hasAugment('ho_den')) {
+                if (hasAugment('ho_den')) {
                     let blocksDevoured = 0;
                     for (let r = 0; r < ROW; r++) {
                         for (let c = 0; c < COL; c++) {
@@ -306,6 +308,7 @@ function lock() {
                         createFloatingText("BLACK HOLE!", "#bc13fe");
                     }
                 }
+            }
         }
 
         // 3. Nội tại Vàng: Combo Cuồng Nhiệt
@@ -513,7 +516,16 @@ window.togglePause = function () {
 };
 
 window.startTetrisGame = function () {
-    gameOver = false; window.isPaused = false; comboCount = 0;
+    gameOver = false;
+    window.isPaused = false;
+    comboCount = 0;
+    pieceCount = 0;
+    lastActionWasRotate = false;
+    currentDropSpeed = baseDropSpeed;
+    particles = [];
+    floatingTexts = [];
+    nextPiece = null;
+    nextColor = null;
     const pauseModal = document.getElementById("pauseModal");
     if (pauseModal) pauseModal.classList.add("hidden");
     const btnPauseGame = document.getElementById("btnPauseGame");
@@ -567,6 +579,7 @@ window.quitGame = function() {
 };
 
 window.setGameMode = function (speed, extremeFlag, modeName) {
+    baseDropSpeed = speed;
     currentDropSpeed = speed;
     isExtremeMode = extremeFlag;
     window.currentModeName = modeName; 
@@ -582,7 +595,7 @@ async function loadBestScore() {
     const docSnap = await getDoc(userRef);
     if (docSnap.exists()) {
         const data = docSnap.data();
-        let scoreField = currentModeName + "_score"; 
+        let scoreField = (window.currentModeName || "NORMAL") + "_score"; 
         bestScore = data[scoreField] || 0;
         document.getElementById("bestScoreDisplay").innerText = bestScore;
     }
@@ -595,7 +608,8 @@ async function updateBestScore(currentScore, currentTime) {
     try {
         const docSnap = await getDoc(userRef);
         let dbBestScore = 0; let dbBestTime = 0; 
-        let scoreField = currentModeName + "_score"; let timeField = currentModeName + "_time";
+        const modeName = window.currentModeName || "NORMAL";
+        let scoreField = modeName + "_score"; let timeField = modeName + "_time";
 
         if (docSnap.exists()) {
             const data = docSnap.data();
