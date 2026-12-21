@@ -559,7 +559,10 @@
     <div id="gameScreen" class="screen hidden">
         <div class="game-wrapper">
             <div class="side-panel">
-                <button id="btnBackFromGame" class="btn-red" style="width: 100%; margin: 0 0 20px 0;">QUIT GAME</button>
+                <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 10px;">
+                    <button id="btnPauseGame" class="btn-purple" style="width: 100%; margin: 0;">PAUSE</button>
+                    <button id="btnBackFromGame" class="btn-red" style="width: 100%; margin: 0;">QUIT GAME</button>
+                </div>
                 <div class="panel-box">
                     <h3>INSTRUCTIONS</h3>
                     <p><span id="instLeft" style="color: var(--neon-cyan);">LEFT</span> - Move Left</p>
@@ -567,6 +570,7 @@
                     <p><span id="instDown" style="color: var(--neon-cyan);">DOWN</span> - Move Down</p>
                     <p><span id="instRotate" style="color: var(--neon-purple);">R</span> - Rotate</p>
                     <p><span id="instDrop" style="color: var(--neon-red);">SPACE</span> - Drop</p>
+                    <p><span id="instPause" style="color: var(--neon-cyan);">P / ESC</span> - Pause</p>
                 </div>
             </div>
 
@@ -718,6 +722,20 @@
             <div style="display: flex; gap: 15px; justify-content: center;">
                 <button id="btnConfirmQuit" class="btn-red" style="padding: 10px 20px; font-size: 0.7rem; width: 50%;">YES, QUIT</button>
                 <button id="btnCancelQuit" class="btn-purple" style="padding: 10px 20px; font-size: 0.7rem; width: 50%;">CANCEL</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pauseModal" class="profile-modal hidden">
+        <div class="profile-card" style="width: 400px;">
+            <h2 class="glow-cyan" style="font-size: 1.8rem; margin-bottom: 15px;">PAUSED</h2>
+            <p style="font-size: 0.65rem; color: #ccc; line-height: 1.8; margin-bottom: 25px;">
+                Press <span style="color: var(--neon-cyan);">P</span> or <span style="color: var(--neon-cyan);">ESC</span> to resume
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button id="btnResumeGame" style="width: 100%; margin: 0;">RESUME</button>
+                <button id="btnRestartFromPause" class="btn-purple" style="width: 100%; margin: 0;">RESTART</button>
+                <button id="btnQuitFromPause" class="btn-red" style="width: 100%; margin: 0;">QUIT GAME</button>
             </div>
         </div>
     </div>

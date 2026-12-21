@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const profileModal = document.getElementById('profileModal');
     const settingsModal = document.getElementById('settingsModal');
     const quitConfirmModal = document.getElementById('quitConfirmModal');
+    const pauseModal = document.getElementById('pauseModal');
     const customAlertBox = document.getElementById('customAlertBox');
     const customAlertMessage = document.getElementById('customAlertMessage');
 
@@ -48,6 +49,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnHard = document.getElementById('btnHard');
     const btnExtreme = document.getElementById('btnExtreme');
     const btnBackFromMode = document.getElementById('btnBackFromMode');
+    const btnPauseGame = document.getElementById('btnPauseGame');
+    const btnResumeGame = document.getElementById('btnResumeGame');
+    const btnRestartFromPause = document.getElementById('btnRestartFromPause');
+    const btnQuitFromPause = document.getElementById('btnQuitFromPause');
     const btnBackFromGame = document.getElementById('btnBackFromGame');
     const btnConfirmQuit = document.getElementById('btnConfirmQuit');
     const btnCancelQuit = document.getElementById('btnCancelQuit');
@@ -132,13 +137,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (instDrop) instDrop.innerText = formatKeyName(window.gameKeys.drop);
     }
 
-    let isListeningForKey = false; 
+    let isListeningForKey = false;
+    window.isListeningForKey = false;
     function setupKeyBinding(btnElement, actionName) {
         if (!btnElement) return;
         btnElement.addEventListener('click', () => {
             if (isListeningForKey) return; 
             playClickSound();
             isListeningForKey = true;
+            window.isListeningForKey = true;
             btnElement.innerText = "PRESS KEY...";
             btnElement.classList.add('flashing'); 
             btnElement.style.color = "var(--neon-red)";
@@ -158,6 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 document.removeEventListener('keydown', keydownHandler);
                 isListeningForKey = false;
+                window.isListeningForKey = false;
             };
             document.addEventListener('keydown', keydownHandler);
         });
@@ -264,9 +272,38 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- Quit Game & Pause ---
+    if (btnPauseGame) {
+        btnPauseGame.addEventListener('click', () => {
+            playClickSound();
+            if (typeof window.togglePause === 'function') window.togglePause();
+        });
+    }
+    if (btnResumeGame) {
+        btnResumeGame.addEventListener('click', () => {
+            playClickSound();
+            if (typeof window.resumeGame === 'function') window.resumeGame();
+        });
+    }
+    if (btnRestartFromPause) {
+        btnRestartFromPause.addEventListener('click', () => {
+            playClickSound();
+            if (pauseModal) pauseModal.classList.add('hidden');
+            if (typeof window.startTetrisGame === 'function') window.startTetrisGame();
+        });
+    }
+    if (btnQuitFromPause) {
+        btnQuitFromPause.addEventListener('click', () => {
+            playClickSound();
+            if (pauseModal) pauseModal.classList.add('hidden');
+            if (quitConfirmModal) quitConfirmModal.classList.remove('hidden');
+            window.isPaused = true;
+            if (bgmMusic) bgmMusic.pause();
+        });
+    }
     if (btnBackFromGame) {
         btnBackFromGame.addEventListener('click', () => {
             playClickSound();
+            if (pauseModal) pauseModal.classList.add('hidden');
             if (quitConfirmModal) quitConfirmModal.classList.remove('hidden');
             window.isPaused = true;
             if (bgmMusic) bgmMusic.pause();
@@ -283,8 +320,12 @@ document.addEventListener('DOMContentLoaded', () => {
         btnCancelQuit.addEventListener('click', () => {
             playClickSound();
             if (quitConfirmModal) quitConfirmModal.classList.add('hidden');
-            window.isPaused = false;
-            if (bgmMusic) bgmMusic.play().catch(e => console.log(e));
+            if (typeof window.resumeGame === 'function') {
+                window.resumeGame();
+            } else {
+                window.isPaused = false;
+                if (bgmMusic) bgmMusic.play().catch(e => console.log(e));
+            }
         });
     }
 
