@@ -57,11 +57,14 @@ function createInitialUserDoc(username, email) {
 }
 
 function validateSignUpFields(fields) {
-    const { username, email, password, confirmPassword } = fields;
-    if (!username || !email || !password || !confirmPassword) {
+    const trimmedName = fields.username.trim();
+    if (!trimmedName || !fields.email || !fields.password || !fields.confirmPassword) {
         return 'SYSTEM: Please fill in all details (Username, Email, Password)!';
     }
-    if (password !== confirmPassword) {
+    if (trimmedName.length > 24) {
+        return 'SYSTEM: Username must be at most 24 characters!';
+    }
+    if (fields.password !== fields.confirmPassword) {
         return 'SYSTEM: Passwords do not match. Please try again!';
     }
     return null;
@@ -120,8 +123,8 @@ async function refreshProfileData(screens) {
 
 async function handleSignUp(screens) {
     const fields = {
-        username: getValue('registerUsername'),
-        email: getValue('registerEmail'),
+        username: getValue('registerUsername').trim(),
+        email: getValue('registerEmail').trim(),
         password: getValue('registerPassword'),
         confirmPassword: getValue('registerConfirmPassword')
     };

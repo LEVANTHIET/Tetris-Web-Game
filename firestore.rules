@@ -1,0 +1,226 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: users
+// Document ID: {userId} (Firebase Auth UID)
+// Fields:
+//   - username: string (required on create, immutable on update, length 1..24, non-blank)
+//   - email: string (required on create, immutable on update, length 3..254, valid email format,
+//       must match request.auth.token.email case-insensitively when present)
+//   - EASY_score: int (required on create, optional on legacy update, >= 0, non-decreasing)
+//   - EASY_time: int (required on create, optional on legacy update, >= 0)
+//   - NORMAL_score: int (required on create, optional on legacy update, >= 0, non-decreasing)
+//   - NORMAL_time: int (required on create, optional on legacy update, >= 0)
+//   - HARD_score: int (required on create, optional on legacy update, >= 0, non-decreasing)
+//   - HARD_time: int (required on create, optional on legacy update, >= 0)
+//   - EXTREME_score: int (required on create, optional on legacy update, >= 0, non-decreasing)
+//   - EXTREME_time: int (required on create, optional on legacy update, >= 0)
+//   - TIME_ATTACK_score: int (required on create, optional on legacy update, >= 0, non-decreasing)
+//   - TIME_ATTACK_time: int (required on create, optional on legacy update, >= 0)
+//
+// SECURITY NOTE (Mixed Content / PII):
+//   `users/{userId}` is intentionally configured with `allow get, list: if true;`
+//   so the unauthenticated Global Top 10 Leaderboard works with the current client schema
+//   in ui/firebase-service.js. Because `email` lives in the same document, anyone can read
+//   user email addresses. Before broad public launch, split public leaderboard data
+//   (`users_public` / `leaderboard` without `email`) from private profile data
+//   (`users_private` readable only by `isOwner(userId)`).
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function allowedUserFields() {
+      return [
+        'username',
+        'email',
+        'EASY_score', 'EASY_time',
+        'NORMAL_score', 'NORMAL_time',
+        'HARD_score', 'HARD_time',
+        'EXTREME_score', 'EXTREME_time',
+        'TIME_ATTACK_score', 'TIME_ATTACK_time'
+      ];
+    }
+
+    function scoreTimeFields() {
+      return [
+        'EASY_score', 'EASY_time',
+        'NORMAL_score', 'NORMAL_time',
+        'HARD_score', 'HARD_time',
+        'EXTREME_score', 'EXTREME_time',
+        'TIME_ATTACK_score', 'TIME_ATTACK_time'
+      ];
+    }
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if user owns the resource (document ID matches auth UID)
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify uid field (if ever supplied) matches auth UID on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field (if present) is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields are not modified, added, or removed
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate player username length and non-blank content
+    function isValidUsername(username) {
+      return username is string &&
+        username.size() >= 1 &&
+        username.size() <= 24 &&
+        username.trim().size() >= 1;
+    }
+
+    // Validate email format and enforce max length (RFC 5321 limit: 254)
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 254 &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    // Ensure submitted email matches auth token email (case-insensitive) when present
+    function matchesAuthEmail(email) {
+      return !('email' in request.auth.token) ||
+        request.auth.token.email == null ||
+        (request.auth.token.email is string &&
+         email.lower() == request.auth.token.email.lower());
+    }
+
+    // Validate non-negative integer
+    function isNonNegativeInt(value) {
+      return value is int && value >= 0;
+    }
+
+    // Validate optional non-negative integer (allows legacy docs missing newer modes)
+    function isValidOptionalNonNegativeInt(data, field) {
+      return !(field in data) || isNonNegativeInt(data[field]);
+    }
+
+    // Validate all 5 game modes' score/time fields when present
+    function isValidScoreTimeMap(data) {
+      return isValidOptionalNonNegativeInt(data, 'EASY_score') &&
+        isValidOptionalNonNegativeInt(data, 'EASY_time') &&
+        isValidOptionalNonNegativeInt(data, 'NORMAL_score') &&
+        isValidOptionalNonNegativeInt(data, 'NORMAL_time') &&
+        isValidOptionalNonNegativeInt(data, 'HARD_score') &&
+        isValidOptionalNonNegativeInt(data, 'HARD_time') &&
+        isValidOptionalNonNegativeInt(data, 'EXTREME_score') &&
+        isValidOptionalNonNegativeInt(data, 'EXTREME_time') &&
+        isValidOptionalNonNegativeInt(data, 'TIME_ATTACK_score') &&
+        isValidOptionalNonNegativeInt(data, 'TIME_ATTACK_time');
+    }
+
+    // Matches ui/firebase-service.js computeBestRecord():
+    // score must not decrease; time must not decrease when score is unchanged.
+    function isScorePairNonDecreasing(scoreField, timeField) {
+      let hasOldScore = scoreField in resource.data && resource.data[scoreField] is int;
+      let hasOldTime = timeField in resource.data && resource.data[timeField] is int;
+      let newScore = request.resource.data.get(scoreField, 0);
+      let newTime = request.resource.data.get(timeField, 0);
+      return !hasOldScore ||
+        newScore > resource.data[scoreField] ||
+        (newScore == resource.data[scoreField] &&
+         (!hasOldTime || newTime >= resource.data[timeField]));
+    }
+
+    function isAllScoresNonDecreasing() {
+      return isScorePairNonDecreasing('EASY_score', 'EASY_time') &&
+        isScorePairNonDecreasing('NORMAL_score', 'NORMAL_time') &&
+        isScorePairNonDecreasing('HARD_score', 'HARD_time') &&
+        isScorePairNonDecreasing('EXTREME_score', 'EXTREME_time') &&
+        isScorePairNonDecreasing('TIME_ATTACK_score', 'TIME_ATTACK_time');
+    }
+
+    // ===============================================================
+    // Domain Validators (called in both create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.keys().hasOnly(allowedUserFields()) &&
+        (!('username' in data) || isValidUsername(data.username)) &&
+        (!('email' in data) || isValidEmail(data.email)) &&
+        isValidScoreTimeMap(data);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Public read required for the Global Top 10 Leaderboard query:
+      // query(collection(db, 'users'), orderBy(`${mode}_score`, 'desc'), limit(10)).
+      // See SECURITY NOTE above regarding email exposure.
+      allow get, list: if true;
+
+      // Only the owning authenticated user may create their profile document
+      // with all 12 whitelisted fields, valid username/email, and non-negative int stats.
+      allow create: if isOwner(userId) &&
+        uidUnchanged() &&
+        hasRequiredFields(allowedUserFields()) &&
+        hasOnlyAllowedFields(allowedUserFields()) &&
+        isValidUser(request.resource.data) &&
+        matchesAuthEmail(request.resource.data.email);
+
+      // Only the owning authenticated user may merge score/time updates.
+      // Email and username are immutable, no fields may be deleted, extraneous fields are
+      // rejected, legacy documents missing TIME_ATTACK_* still update smoothly, and scores
+      // cannot decrease (or keep the same score with lower time).
+      allow update: if isOwner(userId) &&
+        uidNotModified() &&
+        hasRequiredFields(['username', 'email']) &&
+        isValidUser(request.resource.data) &&
+        areImmutableFieldsUnchanged(['email', 'username']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(scoreTimeFields()) &&
+        request.resource.data.diff(resource.data).removedKeys().size() == 0 &&
+        isAllScoresNonDecreasing();
+
+      // Client-side deletion is disabled.
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
