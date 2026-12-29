@@ -1,4 +1,5 @@
 import { ROW, COL, VACANT } from '../core/board.js';
+import { computeFittedFontSize } from '../core/engine.js';
 
 const SQ = 30;
 const PARTICLE_COLORS = ['#00f3ff', '#ff003c', '#bc13fe', '#ffd700', '#ffffff'];
@@ -81,9 +82,17 @@ function stepAndDrawParticles(ctx, particles) {
     }
 }
 
-function stepAndDrawTexts(ctx, floatingTexts) {
+function resolveFittedFontSize(ctx, text, maxWidth, baseSize = 15, minSize = 8) {
+    ctx.font = `${baseSize}px 'Press Start 2P'`;
+    const measuredWidth = ctx.measureText(text).width;
+    const fittedSize = computeFittedFontSize(measuredWidth, maxWidth, baseSize, minSize);
+    ctx.font = `${fittedSize}px 'Press Start 2P'`;
+    return fittedSize;
+}
+
+function stepAndDrawTexts(ctx, floatingTexts, canvasWidth = 300) {
+    const maxWidth = Math.max(80, canvasWidth - 16);
     ctx.textAlign = 'center';
-    ctx.font = "15px 'Press Start 2P'";
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
         const ft = floatingTexts[i];
         ft.y -= 1.5;
@@ -92,6 +101,7 @@ function stepAndDrawTexts(ctx, floatingTexts) {
             floatingTexts.splice(i, 1);
             continue;
         }
+        resolveFittedFontSize(ctx, ft.text, maxWidth, 15, 8);
         ctx.globalAlpha = ft.life;
         ctx.fillStyle = ft.color;
         ctx.shadowBlur = 15;
@@ -148,7 +158,7 @@ function drawFrame(state, snapshot, advanceEffects) {
     renderHoldPreview(state, snapshot.holdPieces);
     if (advanceEffects) {
         stepAndDrawParticles(ctx, state.particles);
-        stepAndDrawTexts(ctx, state.floatingTexts);
+        stepAndDrawTexts(ctx, state.floatingTexts, canvas.width);
         ctx.globalAlpha = 1.0;
     }
 }

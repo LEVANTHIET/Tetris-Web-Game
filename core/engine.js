@@ -1,6 +1,6 @@
 import { createEmptyBoard, hasCollision, getGhostY, lockAndClearBoard } from './board.js';
 import { createPieceState, rotatePieceSRS, pickNextPieceType } from './pieces.js';
-import { AUGMENTS_DATABASE, getReachedMilestones, calculateClearScore } from './augments-data.js';
+import { AUGMENTS_DATABASE, getReachedMilestones, calculateClearScore, getAugmentTierColor } from './augments-data.js';
 
 const MODE_CONFIGS = {
     EASY: { baseDropSpeed: 700, visibleNextCount: 1, isTimeAttack: false },
@@ -79,6 +79,7 @@ function emitClearTexts(scoreInfo, result, callbacks) {
 }
 
 function applyScoreDelta(state, points, callbacks) {
+    if (state.gameOver) return;
     state.score += points;
     safeCall(callbacks.onScoreChange, state.score);
     const reached = getReachedMilestones(state.score, state.augmentStage);
@@ -216,12 +217,21 @@ function advanceSecond(state) {
 }
 
 function chooseAugment(state, augmentId, callbacks) {
+    if (state.gameOver) return;
+    if (state.dropCounter > 0) state.dropCounter = 0;
     state.activeAugments.push(augmentId);
     applyAugmentEffect(state, augmentId, callbacks);
     const aug = findAugmentById(augmentId);
     if (!aug) return;
-    const color = aug.tier === 'silver' ? '#c0c0c0' : '#ffd700';
-    safeCall(callbacks.onFloatingText, `${aug.name} ACTIVATED!`, color);
+    safeCall(callbacks.onFloatingText, `${aug.name} ACTIVATED!`, getAugmentTierColor(aug.tier));
+}
+
+export function computeFittedFontSize(measuredWidth, maxWidth = 284, baseSize = 15, minSize = 8) {
+    if (!Number.isFinite(measuredWidth) || measuredWidth <= maxWidth || measuredWidth <= 0) {
+        return baseSize;
+    }
+    const scaled = Math.floor(baseSize * (maxWidth / measuredWidth));
+    return Math.max(minSize, Math.min(baseSize, scaled));
 }
 
 function buildSnapshot(state) {

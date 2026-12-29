@@ -102,6 +102,7 @@ function startTetrisGame(app) {
     app.firebase.loadBestScore(snap.modeName);
     app.renderer.renderStatic(snap);
 
+    app.audio.stopGameOver();
     app.audio.startGameplayMusic();
     startTimer(app);
     app.lastTime = performance.now();
@@ -181,8 +182,9 @@ function createScreenHandlers(app) {
         onButtonClick: () => app.audio.playClick(),
         isLoggedIn: () => app.firebase.isLoggedIn(),
         onSelectMode: (mode) => { setGameMode(app, mode); showGameScreenAndStart(app); },
-        onHomeFromGameOver: () => { app.audio.pauseGameOver(); app.audio.startStandbyMusic(true); },
-        onPlayAgain: () => showGameScreenAndStart(app),
+        onHomeFromGameOver: () => { app.audio.stopGameOver(); app.audio.startStandbyMusic(true); },
+        onPlayAgain: () => { app.audio.stopGameOver(); showGameScreenAndStart(app); },
+        onOpenProfile: () => app.firebase.refreshProfile(),
         onTogglePause: () => togglePause(app),
         onResume: () => resumeGame(app),
         onRestart: () => startTetrisGame(app),
@@ -234,6 +236,7 @@ function bootstrap() {
     app.firebase = createFirebaseService(app.screens);
     app.controls = createControlsManager({
         onButtonClick: () => app.audio.playClick(),
+        onError: (msg) => app.screens.showError(msg),
         onAction: (action) => { executeAction(app.engine, action); app.renderer.renderStatic(app.engine.getSnapshot()); },
         onPauseKey: (key) => handlePauseKey(app, key),
         isGameActive: () => app.screens.isGameScreenActive(),

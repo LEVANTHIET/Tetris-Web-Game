@@ -24,6 +24,16 @@ const AUGMENT_MILESTONES = [
     { stage: 3, threshold: 10000, tier: 'prismatic' }
 ];
 
+const TIER_COLORS = {
+    silver: '#c0c0c0',
+    gold: '#ffd700',
+    prismatic: '#bc13fe'
+};
+
+export function getAugmentTierColor(tier) {
+    return TIER_COLORS[tier] || '#00f3ff';
+}
+
 const CLEAR_LABELS = {
     1: { label: 'CLEAR', labelColor: '#00f3ff' },
     2: { label: 'DOUBLE CLEAR', labelColor: '#2bc56e' },

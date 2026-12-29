@@ -33,26 +33,30 @@
     </div>
 
     <div id="authScreen" class="screen hidden">
-        <div id="signInPanel" class="auth-panel">
-            <h2 class="glow-purple">SYSTEM LOGIN</h2>
-            <input type="text" id="loginEmail" placeholder="Email (or Username)">
-            <input type="password" id="loginPassword" placeholder="Password">
-            <button id="btnSignIn" class="btn-purple" style="width: 100%;">Sign In</button>
-            <a id="btnForgotPassword" class="link">Forgot Password?</a>
-            <a id="linkToSignUp" class="link" style="margin-top: 15px; color: #fff;">Don't have an account? Sign Up</a>
-        </div>
+        <div style="display: flex; flex-direction: column; gap: 15px; width: 384px; max-width: 95vw;">
+            <div id="signInPanel" class="auth-panel">
+                <h2 class="glow-purple">SYSTEM LOGIN</h2>
+                <input type="text" id="loginEmail" placeholder="Email">
+                <input type="password" id="loginPassword" placeholder="Password">
+                <button id="btnSignIn" class="btn-purple" style="width: 100%;">Sign In</button>
+                <a id="btnForgotPassword" class="link">Forgot Password?</a>
+                <a id="linkToSignUp" class="link" style="margin-top: 15px; color: #fff;">Don't have an account? Sign Up</a>
+            </div>
 
-        <div id="signUpPanel" class="auth-panel hidden">
-            <h2 class="glow-cyan">CREATE ACCOUNT</h2>
-            <input type="text" id="registerUsername" placeholder="Username (optional)">
-            <input type="email" id="registerEmail" placeholder="Email">
-            <input type="password" id="registerPassword" placeholder="Password">
-            <input type="password" id="registerConfirmPassword" placeholder="Confirm Password">
-            <button id="btnSignUp"
-                style="width: 100%; border-color: var(--neon-cyan); box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);">Sign
-                Up</button>
-            <a id="linkToSignIn" class="link" style="margin-top: 15px; color: #fff;">Already have an account? Sign
-                In</a>
+            <div id="signUpPanel" class="auth-panel hidden">
+                <h2 class="glow-cyan">CREATE ACCOUNT</h2>
+                <input type="text" id="registerUsername" placeholder="Username">
+                <input type="email" id="registerEmail" placeholder="Email">
+                <input type="password" id="registerPassword" placeholder="Password">
+                <input type="password" id="registerConfirmPassword" placeholder="Confirm Password">
+                <button id="btnSignUp"
+                    style="width: 100%; border-color: var(--neon-cyan); box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);">Sign
+                    Up</button>
+                <a id="linkToSignIn" class="link" style="margin-top: 15px; color: #fff;">Already have an account? Sign
+                    In</a>
+            </div>
+
+            <button id="btnBackFromAuth" class="btn-green" style="width: 100%; margin: 0;">BACK TO MENU</button>
         </div>
     </div>
 
@@ -218,6 +222,7 @@
                         class="key-btn">R</button></div>
                 <div class="setting-row"><span class="setting-label">DROP (HARD)</span><button id="btnKeyDrop"
                         class="key-btn">Space</button></div>
+                <button id="btnResetKeys" class="key-btn" style="width: 100%; margin-top: 10px;">RESET DEFAULTS</button>
             </div>
             <button id="btnCloseSettings"
                 style="border: none; box-shadow: none; color: #888; font-size: 0.6rem; margin-top: 20px;">Close</button>

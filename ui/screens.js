@@ -56,9 +56,12 @@ function showErrorToast(message) {
     showEl('customAlertBox');
 }
 
-function updateProfilePanel(data) {
-    setText('profileUsernameDisplay', data.username.toUpperCase());
-    setText('profileEmailDisplay', data.email);
+function updateProfilePanel(data, fallbackEmail = '') {
+    const email = data.email || fallbackEmail;
+    const emailPrefix = email ? email.split('@')[0] : 'PLAYER';
+    const displayName = (data.username || emailPrefix).toUpperCase();
+    setText('profileUsernameDisplay', displayName);
+    setText('profileEmailDisplay', email);
     setText('statEasy', `${data.EASY_score || 0} pts | ${data.EASY_time || 0}s`);
     setText('statNormal', `${data.NORMAL_score || 0} pts | ${data.NORMAL_time || 0}s`);
     setText('statHard', `${data.HARD_score || 0} pts | ${data.HARD_time || 0}s`);
@@ -130,10 +133,15 @@ function bindAuthAndLeaderboard(bgVideo, handlers, click) {
     });
     onClick('linkToSignUp', () => { click(); hideEl('signInPanel'); showEl('signUpPanel'); });
     onClick('linkToSignIn', () => { click(); hideEl('signUpPanel'); showEl('signInPanel'); });
+    onClick('btnBackFromAuth', () => { click(); hideEl('signUpPanel'); showEl('signInPanel'); showScreen(bgVideo, 'introScreen'); });
     onClick('btnNavAuth', () => {
         click();
-        if (handlers.isLoggedIn && handlers.isLoggedIn()) showEl('profileModal');
-        else showScreen(bgVideo, 'authScreen');
+        if (handlers.isLoggedIn && handlers.isLoggedIn()) {
+            showEl('profileModal');
+            if (handlers.onOpenProfile) handlers.onOpenProfile();
+        } else {
+            showScreen(bgVideo, 'authScreen');
+        }
     });
     onClick('btnCloseProfile', () => { click(); hideEl('profileModal'); });
     onClick('btnProfileSignOut', () => { click(); if (handlers.onSignOut) handlers.onSignOut(); });

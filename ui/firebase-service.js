@@ -12,6 +12,10 @@ const byId = (id) => document.getElementById(id);
 const getValue = (id) => { const el = byId(id); return el ? el.value : ''; };
 const clearInputs = (ids) => ids.forEach((id) => { const el = byId(id); if (el) el.value = ''; });
 
+function getEmailPrefix(user) {
+    return user && user.email ? user.email.split('@')[0] : 'PLAYER';
+}
+
 function renderStatusRow(tbody, message, color) {
     tbody.textContent = '';
     const row = document.createElement('tr');
@@ -62,28 +66,54 @@ function validateSignUpFields(fields) {
     return null;
 }
 
+function computeBestRecord(currentScore, currentTime, dbScore, dbTime) {
+    if (currentScore > dbScore) return { bestScore: currentScore, bestTime: currentTime, shouldSave: true };
+    if (currentScore === dbScore && currentTime > dbTime) {
+        return { bestScore: dbScore, bestTime: currentTime, shouldSave: true };
+    }
+    return { bestScore: dbScore, bestTime: dbTime, shouldSave: false };
+}
+
+function applyProfileSnapshot(screens, user, data) {
+    const fallbackName = getEmailPrefix(user);
+    const displayName = (data.username || fallbackName).toUpperCase();
+    screens.setNavAuthText(`PROFILE: ${displayName}`);
+    screens.updateProfileUI(data, user.email || '');
+}
+
+async function loadAndApplyProfile(screens, user) {
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if (snap.exists()) {
+        applyProfileSnapshot(screens, user, snap.data());
+    } else {
+        applyProfileSnapshot(screens, user, { email: user.email || '' });
+    }
+}
+
 async function handleAuthChange(state, user) {
-    const { screens } = state;
     if (!user) {
         state.loggedIn = false;
         window.isLoggedIn = false;
-        screens.setNavAuthText('SIGN IN');
+        state.screens.setNavAuthText('SIGN IN');
         return;
     }
     state.loggedIn = true;
     window.isLoggedIn = true;
-    screens.setNavAuthText('PROFILE: LOADING...');
+    state.screens.setNavAuthText('PROFILE: LOADING...');
     try {
-        const snap = await getDoc(doc(db, 'users', user.uid));
-        if (snap.exists()) {
-            const data = snap.data();
-            screens.setNavAuthText(`PROFILE: ${data.username.toUpperCase()}`);
-            screens.updateProfileUI(data);
-        } else {
-            screens.setNavAuthText(`PROFILE: ${user.email.split('@')[0].toUpperCase()}`);
-        }
+        await loadAndApplyProfile(state.screens, user);
     } catch (error) {
         console.error('Error fetching Profile data:', error);
+    }
+}
+
+async function refreshProfileData(screens) {
+    const user = auth.currentUser;
+    if (!user) return;
+    try {
+        await loadAndApplyProfile(screens, user);
+    } catch (error) {
+        console.error('Error refreshing Profile data:', error);
     }
 }
 
@@ -102,7 +132,9 @@ async function handleSignUp(screens) {
     }
     try {
         const cred = await createUserWithEmailAndPassword(auth, fields.email, fields.password);
-        await setDoc(doc(db, 'users', cred.user.uid), createInitialUserDoc(fields.username, fields.email));
+        const initialDoc = createInitialUserDoc(fields.username, fields.email);
+        await setDoc(doc(db, 'users', cred.user.uid), initialDoc);
+        applyProfileSnapshot(screens, cred.user, initialDoc);
         screens.showIntroScreen();
         clearInputs(['registerUsername', 'registerEmail', 'registerPassword', 'registerConfirmPassword']);
         screens.resetAuthPanels();
@@ -179,10 +211,11 @@ async function saveBestScore(screens, mode, currentScore, currentTime) {
         const scoreField = `${mode || 'NORMAL'}_score`;
         const timeField = `${mode || 'NORMAL'}_time`;
         const data = snap.exists() ? snap.data() : {};
-        const newBestScore = Math.max(currentScore, data[scoreField] || 0);
-        const newBestTime = Math.max(currentTime, data[timeField] || 0);
-        await setDoc(userRef, { [scoreField]: newBestScore, [timeField]: newBestTime }, { merge: true });
-        screens.updateBestScore(newBestScore);
+        const result = computeBestRecord(currentScore, currentTime, data[scoreField] || 0, data[timeField] || 0);
+        if (result.shouldSave || !snap.exists()) {
+            await setDoc(userRef, { [scoreField]: result.bestScore, [timeField]: result.bestTime }, { merge: true });
+        }
+        screens.updateBestScore(result.bestScore);
     } catch (error) {
         screens.showError(`Lỗi hệ thống lưu điểm: ${error.message}`);
     }
@@ -195,7 +228,7 @@ function appendLeaderboardRows(tbody, snapshot, scoreField, timeField) {
         const data = entry.data();
         const score = data[scoreField] || 0;
         if (score === 0) return;
-        const name = data.username ? data.username.toUpperCase() : 'UNKNOWN';
+        const name = (data.username || 'UNKNOWN').toUpperCase();
         tbody.appendChild(buildLeaderboardRow(rank, name, score, data[timeField] || 0));
         rank++;
     });
@@ -233,6 +266,7 @@ export function createFirebaseService(screens) {
             bindings.forEach(([id, fn]) => { const el = byId(id); if (el) el.addEventListener('click', fn); });
         },
         isLoggedIn: () => state.loggedIn,
+        refreshProfile: () => refreshProfileData(screens),
         loadBestScore: (mode) => fetchBestScore(screens, mode),
         updateBestScore: (mode, score, time) => saveBestScore(screens, mode, score, time),
         loadLeaderboard: (mode) => fetchLeaderboard(screens, mode),

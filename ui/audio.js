@@ -29,8 +29,10 @@ function playSafe(el, restart = false) {
     el.play().catch(() => {});
 }
 
-function pauseSafe(el) {
-    if (el) el.pause();
+function pauseSafe(el, resetTime = false) {
+    if (!el) return;
+    el.pause();
+    if (resetTime) el.currentTime = 0;
 }
 
 function applySfxVolume(tracks, vol) {
@@ -103,7 +105,8 @@ export function createAudioManager() {
         playClick: () => playSafe(tracks.start, true),
         playClear: () => playSafe(tracks.clear, true),
         playGameOver: () => playSafe(tracks.gameOver, true),
-        pauseGameOver: () => pauseSafe(tracks.gameOver),
+        pauseGameOver: () => pauseSafe(tracks.gameOver, true),
+        stopGameOver: () => pauseSafe(tracks.gameOver, true),
         startGameplayMusic: () => playSafe(tracks.bgm, true),
         resumeGameplayMusic: () => playSafe(tracks.bgm, false),
         pauseGameplayMusic: () => pauseSafe(tracks.bgm),
