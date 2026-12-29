@@ -51,7 +51,8 @@ function createInitialUserDoc(username, email) {
         EASY_score: 0, EASY_time: 0,
         NORMAL_score: 0, NORMAL_time: 0,
         HARD_score: 0, HARD_time: 0,
-        EXTREME_score: 0, EXTREME_time: 0
+        EXTREME_score: 0, EXTREME_time: 0,
+        TIME_ATTACK_score: 0, TIME_ATTACK_time: 0
     };
 }
 

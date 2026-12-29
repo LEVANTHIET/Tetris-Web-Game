@@ -5,7 +5,8 @@ const MODE_BUTTONS = [
     ['btnEasy', 'EASY'],
     ['btnNormal', 'NORMAL'],
     ['btnHard', 'HARD'],
-    ['btnExtreme', 'EXTREME']
+    ['btnExtreme', 'EXTREME'],
+    ['btnTimeAttack', 'TIME_ATTACK']
 ];
 
 const byId = (id) => document.getElementById(id);
@@ -66,6 +67,7 @@ function updateProfilePanel(data, fallbackEmail = '') {
     setText('statNormal', `${data.NORMAL_score || 0} pts | ${data.NORMAL_time || 0}s`);
     setText('statHard', `${data.HARD_score || 0} pts | ${data.HARD_time || 0}s`);
     setText('statExtreme', `${data.EXTREME_score || 0} pts | ${data.EXTREME_time || 0}s`);
+    setText('statTimeAttack', `${data.TIME_ATTACK_score || 0} pts | ${data.TIME_ATTACK_time || 0}s`);
 }
 
 function openAugmentSelectionModal(tier, onPick) {

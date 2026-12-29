@@ -2,16 +2,15 @@ import { createEmptyBoard, hasCollision, getGhostY, lockAndClearBoard } from './
 import { createPieceState, rotatePieceSRS, pickNextPieceType } from './pieces.js';
 import { AUGMENTS_DATABASE, getReachedMilestones, calculateClearScore, getAugmentTierColor } from './augments-data.js';
 
-const MODE_CONFIGS = {
-    EASY: { baseDropSpeed: 700, visibleNextCount: 1, isTimeAttack: false },
-    NORMAL: { baseDropSpeed: 500, visibleNextCount: 1, isTimeAttack: false },
-    HARD: { baseDropSpeed: 350, visibleNextCount: 1, isTimeAttack: false },
-    EXTREME: { baseDropSpeed: 225, visibleNextCount: 0, isTimeAttack: false },
-    TIME_ATTACK: { baseDropSpeed: 500, visibleNextCount: 1, isTimeAttack: true }
-};
+import {
+    TIME_ATTACK_DURATION_SEC, normalizeModeName, getModeConfig,
+    getTimeAttackSpeed, getFogStartRow, isExtremePieceVisible, getTimeDisplay
+} from './mode-config.js';
 
 const MOVEMENT_TIMING = { das: 160, arr: 45 };
 const MAX_HOLD_SLOTS = 1;
+
+export { getTimeAttackSpeed, getFogStartRow, isExtremePieceVisible };
 
 function safeCall(fn, ...args) {
     if (typeof fn === 'function') fn(...args);
@@ -19,13 +18,6 @@ function safeCall(fn, ...args) {
 
 function clonePiece(piece) {
     return { ...piece, matrix: piece.matrix.map(row => [...row]) };
-}
-
-function formatTime(totalSeconds) {
-    const safe = Math.max(0, Math.floor(totalSeconds));
-    const minutes = String(Math.floor(safe / 60)).padStart(2, '0');
-    const seconds = String(safe % 60).padStart(2, '0');
-    return `${minutes}:${seconds}`;
 }
 
 function findAugmentById(id) {
@@ -36,15 +28,20 @@ function findAugmentById(id) {
     return null;
 }
 
-function getModeConfig(modeName) {
-    return MODE_CONFIGS[modeName] || MODE_CONFIGS.NORMAL;
+function syncDropSpeed(state) {
+    const config = getModeConfig(state.modeName);
+    const base = config.isTimeAttack
+        ? getTimeAttackSpeed(state.timeElapsed, state.baseDropSpeed)
+        : state.baseDropSpeed;
+    state.currentDropSpeed = base * state.speedMultiplier;
 }
 
 function resetRunState(state) {
     const config = getModeConfig(state.modeName);
     Object.assign(state, {
         board: createEmptyBoard(), baseDropSpeed: config.baseDropSpeed,
-        currentDropSpeed: config.baseDropSpeed, dropCounter: 0,
+        speedMultiplier: 1, currentDropSpeed: config.baseDropSpeed,
+        dropCounter: 0, lastTimestampMs: 0,
         activePiece: null, nextPieces: [], holdPieces: [],
         maxHoldSlots: MAX_HOLD_SLOTS, holdsUsedThisTurn: 0,
         lastActionWasRotate: false, comboCount: 0, pieceCount: 0,
@@ -82,10 +79,8 @@ function applyScoreDelta(state, points, callbacks) {
 function triggerGameOver(state, callbacks) {
     state.gameOver = true;
     safeCall(callbacks.onGameOver, {
-        score: state.score,
-        timeElapsed: state.timeElapsed,
-        modeName: state.modeName,
-        rawTimeRecord: state.timeElapsed
+        score: state.score, timeElapsed: state.timeElapsed,
+        modeName: state.modeName, rawTimeRecord: state.timeElapsed
     });
 }
 
@@ -97,16 +92,12 @@ function handleLineClear(state, result, hasAugmentFn, callbacks) {
     state.comboCount += 1;
     result.clearedRows.forEach(row => safeCall(callbacks.onParticles, row));
     const scoreInfo = calculateClearScore({
-        linesCleared: result.linesCleared,
-        isTSpin: result.isTSpin,
-        comboCount: state.comboCount,
-        hasAugment: hasAugmentFn
+        linesCleared: result.linesCleared, isTSpin: result.isTSpin,
+        comboCount: state.comboCount, hasAugment: hasAugmentFn
     });
     safeCall(callbacks.onLineClear, {
-        linesCleared: result.linesCleared,
-        clearedRows: result.clearedRows,
-        isTSpin: result.isTSpin,
-        pointsEarned: scoreInfo.pointsEarned
+        linesCleared: result.linesCleared, clearedRows: result.clearedRows,
+        isTSpin: result.isTSpin, pointsEarned: scoreInfo.pointsEarned
     });
     emitClearTexts(scoreInfo, result, callbacks);
     applyScoreDelta(state, scoreInfo.pointsEarned, callbacks);
@@ -137,7 +128,7 @@ function applyTimeStasis(state, hasAugmentFn, callbacks) {
 }
 
 function applyAugmentEffect(state, augmentId, callbacks) {
-    if (augmentId === 'trong_luc') state.currentDropSpeed *= 1.15;
+    if (augmentId === 'trong_luc') { state.speedMultiplier *= 1.15; syncDropSpeed(state); }
     else if (augmentId === 'giai_toa') applyScoreDelta(state, 2000, callbacks);
     else if (augmentId === 'giai_toa_vang') applyScoreDelta(state, 3500, callbacks);
 }
@@ -165,10 +156,9 @@ function executeStartNewGame(state, hasAugment, callbacks) {
 }
 
 function applyMode(state, modeName) {
-    state.modeName = MODE_CONFIGS[modeName] ? modeName : 'NORMAL';
-    const config = getModeConfig(state.modeName);
-    state.baseDropSpeed = config.baseDropSpeed;
-    state.currentDropSpeed = config.baseDropSpeed;
+    state.modeName = normalizeModeName(modeName);
+    state.baseDropSpeed = getModeConfig(state.modeName).baseDropSpeed;
+    syncDropSpeed(state);
 }
 
 function executeHardDrop(state, hasAugment, callbacks) {
@@ -212,8 +202,9 @@ function executeHold(state, hasAugment, callbacks) {
     return true;
 }
 
-function advanceFrame(state, deltaMs, hasAugment, callbacks) {
+function advanceFrame(state, deltaMs, timestampMs, hasAugment, callbacks) {
     if (state.gameOver || !Number.isFinite(deltaMs) || deltaMs <= 0) return;
+    if (Number.isFinite(timestampMs)) state.lastTimestampMs = timestampMs;
     state.dropCounter += deltaMs;
     if (state.dropCounter <= state.currentDropSpeed) return;
     state.dropCounter = 0;
@@ -226,8 +217,14 @@ function advanceFrame(state, deltaMs, hasAugment, callbacks) {
     lockAndSpawn(state, hasAugment, callbacks);
 }
 
-function advanceSecond(state) {
-    if (!state.gameOver) state.timeElapsed += 1;
+function advanceSecond(state, callbacks) {
+    if (state.gameOver) return;
+    state.timeElapsed += 1;
+    if (!getModeConfig(state.modeName).isTimeAttack) return;
+    syncDropSpeed(state);
+    if (state.timeElapsed >= TIME_ATTACK_DURATION_SEC) {
+        triggerGameOver(state, callbacks);
+    }
 }
 
 function chooseAugment(state, augmentId, callbacks) {
@@ -248,27 +245,24 @@ export function computeFittedFontSize(measuredWidth, maxWidth = 284, baseSize = 
     return Math.max(minSize, Math.min(baseSize, scaled));
 }
 
-function buildSnapshot(state) {
+function buildSnapshot(state, timestampMs) {
     const config = getModeConfig(state.modeName);
     const active = state.activePiece;
     const ghostY = active ? getGhostY(state.board, active.x, active.y, active.matrix) : 0;
+    const effectiveTs = timestampMs === undefined ? state.lastTimestampMs : timestampMs;
+    const timeRemaining = TIME_ATTACK_DURATION_SEC - state.timeElapsed;
     return {
         board: state.board.map(row => [...row]),
         activePiece: active ? clonePiece(active) : null,
-        ghostY,
-        isPieceVisible: true,
-        nextPieces: state.nextPieces.map(clonePiece),
-        visibleNextCount: config.visibleNextCount,
-        holdPieces: state.holdPieces.map(clonePiece),
-        maxHoldSlots: state.maxHoldSlots,
-        score: state.score,
-        modeName: state.modeName,
-        timeDisplay: formatTime(state.timeElapsed),
-        rawTimeRecord: state.timeElapsed,
-        isTimeAttack: config.isTimeAttack,
-        fogStartRow: null,
-        gameOver: state.gameOver,
-        activeAugments: [...state.activeAugments]
+        ghostY, isPieceVisible: isExtremePieceVisible(state.modeName, effectiveTs),
+        nextPieces: state.nextPieces.map(clonePiece), visibleNextCount: config.visibleNextCount,
+        holdPieces: state.holdPieces.map(clonePiece), maxHoldSlots: state.maxHoldSlots,
+        score: state.score, modeName: state.modeName,
+        timeDisplay: getTimeDisplay(state.modeName, state.timeElapsed),
+        rawTimeRecord: state.timeElapsed, isTimeAttack: config.isTimeAttack,
+        fogStartRow: getFogStartRow(state.modeName, timeRemaining),
+        currentDropSpeed: state.currentDropSpeed,
+        gameOver: state.gameOver, activeAugments: [...state.activeAugments]
     };
 }
 
@@ -287,12 +281,12 @@ export function createGameEngine(callbacks = {}) {
         hardDrop: () => executeHardDrop(state, hasAugment, callbacks),
         rotate: (dir = 1) => executeRotate(state, dir),
         hold: () => executeHold(state, hasAugment, callbacks),
-        tickFrame: deltaMs => advanceFrame(state, deltaMs, hasAugment, callbacks),
-        tickSecond: () => advanceSecond(state),
+        tickFrame: (deltaMs, timestampMs) => advanceFrame(state, deltaMs, timestampMs, hasAugment, callbacks),
+        tickSecond: () => advanceSecond(state, callbacks),
         selectAugment: augmentId => chooseAugment(state, augmentId, callbacks),
         addBonusScore: points => applyScoreDelta(state, points, callbacks),
         hasAugment,
         getMovementTiming: () => ({ ...MOVEMENT_TIMING }),
-        getSnapshot: () => buildSnapshot(state)
+        getSnapshot: timestampMs => buildSnapshot(state, timestampMs)
     };
 }

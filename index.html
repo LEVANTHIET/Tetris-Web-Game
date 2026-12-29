@@ -68,6 +68,7 @@
             <button id="btnNormal" class="btn-purple" style="width: 100%;">NORMAL</button>
             <button id="btnHard" class="btn-red" style="width: 100%;">HARD</button>
             <button id="btnExtreme" class="btn-red flashing" style="width: 100%;">EXTREME</button>
+            <button id="btnTimeAttack" class="btn-green" style="width: 100%;">TIME ATTACK (5:00)</button>
             <button id="btnBackFromMode" class="btn-green" style="width: 100%; margin-top: 20px;">BACK TO MENU</button>
         </div>
     </div>
@@ -136,6 +137,7 @@
             <button class="tab-btn" data-mode="NORMAL">NORMAL</button>
             <button class="tab-btn" data-mode="HARD">HARD</button>
             <button class="tab-btn" data-mode="EXTREME">EXTREME</button>
+            <button class="tab-btn" data-mode="TIME_ATTACK">TIME ATTACK</button>
         </div>
         <table class="leaderboard-table">
             <thead>
@@ -181,6 +183,9 @@
                 </div>
                 <div class="stat-box">
                     <p style="font-size: 0.6rem;">EXTREME</p><span id="statExtreme">0 pts | 0s</span>
+                </div>
+                <div class="stat-box stat-box-wide">
+                    <p style="font-size: 0.6rem;">TIME ATTACK</p><span id="statTimeAttack">0 pts | 0s</span>
                 </div>
             </div>
             <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">

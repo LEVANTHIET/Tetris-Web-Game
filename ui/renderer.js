@@ -126,13 +126,48 @@ function spawnRowParticles(particles, row) {
     }
 }
 
+function drawHiddenPreviewLabel(ctx, targetCanvas) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = "11px 'Press Start 2P'";
+    ctx.fillStyle = 'rgba(255, 0, 60, 0.65)';
+    ctx.fillText('HIDDEN', targetCanvas.width / 2, targetCanvas.height / 2);
+    ctx.restore();
+}
+
+function drawFogOverlay(ctx, canvas, fogStartRow) {
+    if (typeof fogStartRow !== 'number') return;
+    const fogY = Math.max(0, Math.min(ROW, fogStartRow)) * SQ;
+    const gradient = ctx.createLinearGradient(0, fogY, 0, canvas.height);
+    gradient.addColorStop(0, 'rgba(13, 14, 21, 0.82)');
+    gradient.addColorStop(0.25, 'rgba(10, 4, 24, 0.96)');
+    gradient.addColorStop(1, 'rgba(5, 2, 12, 0.99)');
+    ctx.save();
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, fogY, canvas.width, canvas.height - fogY);
+    ctx.strokeStyle = 'rgba(188, 19, 254, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#00f3ff';
+    ctx.beginPath();
+    ctx.moveTo(0, fogY);
+    ctx.lineTo(canvas.width, fogY);
+    ctx.stroke();
+    ctx.restore();
+}
+
 function renderNextPreview(state, nextPieces, visibleNextCount) {
     const { nextCanvas, nextCtx } = state;
     if (!nextCanvas || !nextCtx) return;
     const canShow = visibleNextCount > 0;
-    nextCanvas.style.opacity = canShow ? '1' : '0';
+    nextCanvas.style.opacity = '1';
     nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-    if (!canShow || !Array.isArray(nextPieces)) return;
+    if (!canShow) {
+        drawHiddenPreviewLabel(nextCtx, nextCanvas);
+        return;
+    }
+    if (!Array.isArray(nextPieces)) return;
     drawCenteredPiece(nextCtx, nextCanvas, nextPieces[0]);
 }
 
@@ -154,6 +189,7 @@ function drawFrame(state, snapshot, advanceEffects) {
         const p = snapshot.activePiece;
         drawMatrix(ctx, p.matrix, p.x, p.y, p.color);
     }
+    drawFogOverlay(ctx, canvas, snapshot.fogStartRow);
     renderNextPreview(state, snapshot.nextPieces, snapshot.visibleNextCount);
     renderHoldPreview(state, snapshot.holdPieces);
     if (advanceEffects) {
