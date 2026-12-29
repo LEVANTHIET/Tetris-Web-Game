@@ -172,7 +172,7 @@ function createEngineCallbacks(app) {
         onLineClear: () => app.audio.playClear(),
         onParticles: (row) => app.renderer.addLineParticles(row),
         onFloatingText: (text, color) => app.renderer.addFloatingText(text, color),
-        onPhoenixRebirth: () => app.renderer.addFloatingText('PHOENIX REBIRTH!', '#ff9900'),
+        onPhoenixRebirth: (payload) => app.renderer.spawnPhoenixParticles(payload && payload.rowsCleared ? payload.rowsCleared : 6),
         onScoreChange: (score) => app.screens.updateScore(score),
         onAugmentMilestone: (tier) => {
             const wasIdle = app.pendingAugmentTiers.length === 0;

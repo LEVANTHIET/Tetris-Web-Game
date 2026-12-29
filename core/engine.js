@@ -1,14 +1,17 @@
-import { createEmptyBoard, hasCollision, getGhostY, lockAndClearBoard } from './board.js';
+import { createEmptyBoard, hasCollision, getGhostY, lockAndClearBoard, triggerPhoenixClear } from './board.js';
 import { createPieceState, rotatePieceSRS, pickNextPieceType } from './pieces.js';
-import { AUGMENTS_DATABASE, getReachedMilestones, calculateClearScore, getAugmentTierColor } from './augments-data.js';
-
+import {
+    getReachedMilestones, calculateClearScore, getAugmentTierColor,
+    findAugmentById, getVisibleNextCount, getMovementTimingFor
+} from './augments-data.js';
 import {
     TIME_ATTACK_DURATION_SEC, normalizeModeName, getModeConfig,
     getTimeAttackSpeed, getFogStartRow, isExtremePieceVisible, getTimeDisplay
 } from './mode-config.js';
 
-const MOVEMENT_TIMING = { das: 160, arr: 45 };
 const MAX_HOLD_SLOTS = 1;
+const NEXT_QUEUE_SIZE = 3;
+const PHOENIX_CLEAR_ROWS = 6;
 
 export { getTimeAttackSpeed, getFogStartRow, isExtremePieceVisible };
 
@@ -18,14 +21,6 @@ function safeCall(fn, ...args) {
 
 function clonePiece(piece) {
     return { ...piece, matrix: piece.matrix.map(row => [...row]) };
-}
-
-function findAugmentById(id) {
-    for (const tier of Object.keys(AUGMENTS_DATABASE)) {
-        const match = AUGMENTS_DATABASE[tier].find(item => item.id === id);
-        if (match) return match;
-    }
-    return null;
 }
 
 function syncDropSpeed(state) {
@@ -43,20 +38,24 @@ function resetRunState(state) {
         speedMultiplier: 1, currentDropSpeed: config.baseDropSpeed,
         dropCounter: 0, lastTimestampMs: 0,
         activePiece: null, nextPieces: [], holdPieces: [],
-        maxHoldSlots: MAX_HOLD_SLOTS, holdsUsedThisTurn: 0,
+        maxHoldSlots: MAX_HOLD_SLOTS, holdsUsedThisTurn: 0, phoenixUsed: false,
         lastActionWasRotate: false, comboCount: 0, pieceCount: 0,
         score: 0, timeElapsed: 0, gameOver: false,
         activeAugments: [], augmentStage: 0
     });
 }
 
-function spawnNextPiece(state, hasAugmentFn) {
-    state.pieceCount += 1;
-    if (state.nextPieces.length === 0) {
+function fillNextQueue(state, hasAugmentFn) {
+    while (state.nextPieces.length < NEXT_QUEUE_SIZE) {
         state.nextPieces.push(createPieceState(pickNextPieceType(state.pieceCount, hasAugmentFn)));
     }
+}
+
+function spawnNextPiece(state, hasAugmentFn) {
+    state.pieceCount += 1;
+    fillNextQueue(state, hasAugmentFn);
     state.activePiece = state.nextPieces.shift();
-    state.nextPieces.push(createPieceState(pickNextPieceType(state.pieceCount, hasAugmentFn)));
+    fillNextQueue(state, hasAugmentFn);
     state.lastActionWasRotate = false;
 }
 
@@ -103,13 +102,31 @@ function handleLineClear(state, result, hasAugmentFn, callbacks) {
     applyScoreDelta(state, scoreInfo.pointsEarned, callbacks);
 }
 
+function tryPhoenixRebirth(state, hasAugmentFn, callbacks) {
+    if (!hasAugmentFn('phuong_hoang') || state.phoenixUsed) return false;
+    state.phoenixUsed = true;
+    const rowsCleared = triggerPhoenixClear(state.board, PHOENIX_CLEAR_ROWS);
+    state.dropCounter = 0;
+    state.holdsUsedThisTurn = 0;
+    state.comboCount = 0;
+    spawnNextPiece(state, hasAugmentFn);
+    safeCall(callbacks.onPhoenixRebirth, { rowsCleared });
+    safeCall(callbacks.onFloatingText, 'PHOENIX REBIRTH!', '#ff6600');
+    return true;
+}
+
+function handleTopOut(state, hasAugmentFn, callbacks) {
+    if (tryPhoenixRebirth(state, hasAugmentFn, callbacks)) return;
+    triggerGameOver(state, callbacks);
+}
+
 function lockAndSpawn(state, hasAugmentFn, callbacks) {
     const result = lockAndClearBoard(state.board, state.activePiece, {
         lastActionWasRotate: state.lastActionWasRotate,
         hasAugment: hasAugmentFn
     });
     if (result.toppedOut) {
-        triggerGameOver(state, callbacks);
+        handleTopOut(state, hasAugmentFn, callbacks);
         return;
     }
     handleLineClear(state, result, hasAugmentFn, callbacks);
@@ -117,13 +134,13 @@ function lockAndSpawn(state, hasAugmentFn, callbacks) {
     spawnNextPiece(state, hasAugmentFn);
     const spawned = state.activePiece;
     if (hasCollision(state.board, spawned.x, spawned.y, spawned.matrix)) {
-        triggerGameOver(state, callbacks);
+        handleTopOut(state, hasAugmentFn, callbacks);
     }
 }
 
 function applyTimeStasis(state, hasAugmentFn, callbacks) {
     if (state.gameOver || !hasAugmentFn('ngung_dong')) return;
-    state.dropCounter = -2000;
+    state.dropCounter = state.currentDropSpeed - 2000;
     safeCall(callbacks.onFloatingText, 'ZA WARUDO!', '#bc13fe');
 }
 
@@ -131,6 +148,7 @@ function applyAugmentEffect(state, augmentId, callbacks) {
     if (augmentId === 'trong_luc') { state.speedMultiplier *= 1.15; syncDropSpeed(state); }
     else if (augmentId === 'giai_toa') applyScoreDelta(state, 2000, callbacks);
     else if (augmentId === 'giai_toa_vang') applyScoreDelta(state, 3500, callbacks);
+    else if (augmentId === 'kho_kep') state.maxHoldSlots = 2;
 }
 
 function tryMovePiece(state, dx, dy) {
@@ -182,11 +200,12 @@ function executeRotate(state, dir) {
 }
 
 function executeHold(state, hasAugment, callbacks) {
-    if (state.gameOver || !state.activePiece || state.holdsUsedThisTurn >= 1) return false;
+    if (state.gameOver || !state.activePiece) return false;
+    if (state.holdsUsedThisTurn >= state.maxHoldSlots) return false;
     const currentType = state.activePiece.type;
     state.holdsUsedThisTurn += 1;
     if (state.dropCounter > 0) state.dropCounter = 0;
-    if (state.holdPieces.length === 0) {
+    if (state.holdPieces.length < state.maxHoldSlots) {
         state.holdPieces.push(createPieceState(currentType));
         spawnNextPiece(state, hasAugment);
     } else {
@@ -197,7 +216,7 @@ function executeHold(state, hasAugment, callbacks) {
     }
     const spawned = state.activePiece;
     if (hasCollision(state.board, spawned.x, spawned.y, spawned.matrix)) {
-        triggerGameOver(state, callbacks);
+        handleTopOut(state, hasAugment, callbacks);
     }
     return true;
 }
@@ -245,7 +264,7 @@ export function computeFittedFontSize(measuredWidth, maxWidth = 284, baseSize = 
     return Math.max(minSize, Math.min(baseSize, scaled));
 }
 
-function buildSnapshot(state, timestampMs) {
+function buildSnapshot(state, hasAugment, timestampMs) {
     const config = getModeConfig(state.modeName);
     const active = state.activePiece;
     const ghostY = active ? getGhostY(state.board, active.x, active.y, active.matrix) : 0;
@@ -255,7 +274,8 @@ function buildSnapshot(state, timestampMs) {
         board: state.board.map(row => [...row]),
         activePiece: active ? clonePiece(active) : null,
         ghostY, isPieceVisible: isExtremePieceVisible(state.modeName, effectiveTs),
-        nextPieces: state.nextPieces.map(clonePiece), visibleNextCount: config.visibleNextCount,
+        nextPieces: state.nextPieces.map(clonePiece),
+        visibleNextCount: getVisibleNextCount(config.visibleNextCount, hasAugment),
         holdPieces: state.holdPieces.map(clonePiece), maxHoldSlots: state.maxHoldSlots,
         score: state.score, modeName: state.modeName,
         timeDisplay: getTimeDisplay(state.modeName, state.timeElapsed),
@@ -286,7 +306,7 @@ export function createGameEngine(callbacks = {}) {
         selectAugment: augmentId => chooseAugment(state, augmentId, callbacks),
         addBonusScore: points => applyScoreDelta(state, points, callbacks),
         hasAugment,
-        getMovementTiming: () => ({ ...MOVEMENT_TIMING }),
-        getSnapshot: timestampMs => buildSnapshot(state, timestampMs)
+        getMovementTiming: () => getMovementTimingFor(hasAugment),
+        getSnapshot: timestampMs => buildSnapshot(state, hasAugment, timestampMs)
     };
 }

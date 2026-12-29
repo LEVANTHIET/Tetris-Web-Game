@@ -2,19 +2,23 @@ export const AUGMENTS_DATABASE = {
     silver: [
         { id: 'thu_ngan', name: 'Score Booster', desc: 'Single/Double Clear scores increased by 20%.', tier: 'silver', icon: '💰' },
         { id: 'trong_luc', name: 'Low Gravity', desc: 'Automatic drop speed reduced by 15%.', tier: 'silver', icon: '🪶' },
-        { id: 'giai_toa', name: 'Care Package', desc: 'Instantly receive 2000 bonus points.', tier: 'silver', icon: '🎁' }
+        { id: 'giai_toa', name: 'Care Package', desc: 'Instantly receive 2000 bonus points.', tier: 'silver', icon: '🎁' },
+        { id: 'tam_nhin', name: 'Cyber Vision', desc: 'Preview 2 Next blocks (restores 1 preview on Hard/Extreme).', tier: 'silver', icon: '👁️' },
+        { id: 'gang_tay', name: 'Magic Gloves', desc: 'Sharper horizontal response: DAS 85ms, ARR 18ms.', tier: 'silver', icon: '🧤' }
     ],
     gold: [
         { id: 'ky_su', name: 'Structural Engineer', desc: '15% chance the next block is a 1x1 block.', tier: 'gold', icon: '🛠️' },
         { id: 'vu_cong', name: 'T-Spin Dancer', desc: 'T-Spin x3 score, but Tetris (4 lines) score reduced by 20%.', tier: 'gold', icon: '💃' },
         { id: 'combo', name: 'Frenzy Combo', desc: 'Each consecutive Combo grants +20% bonus score.', tier: 'gold', icon: '🔥' },
         { id: 'luoi_dien', name: 'Neon Power Grid', desc: 'Clearing 2 lines at once destroys the bottom-most line.', tier: 'gold', icon: '⚡' },
-        { id: 'giai_toa_vang', name: 'Care Package (Gold)', desc: 'Instantly receive 3500 bonus points.', tier: 'gold', icon: '🏆' }
+        { id: 'giai_toa_vang', name: 'Care Package (Gold)', desc: 'Instantly receive 3500 bonus points.', tier: 'gold', icon: '🏆' },
+        { id: 'kho_kep', name: 'Dual Hold', desc: 'Expands Hold to a 2-slot queue with 2 holds per turn.', tier: 'gold', icon: '🗂️' }
     ],
     prismatic: [
         { id: 'thanh_i', name: 'Saint of I-Blocks', desc: 'Every 7 blocks dropped, the next block is guaranteed to be an I-Block (Stick).', tier: 'prismatic', icon: '🪄' },
         { id: 'ho_den', name: 'Cosmic Black Hole', desc: 'Clearing 4 lines at once will WIPE OUT 50% of the blocks on the board.', tier: 'prismatic', icon: '🌌' },
-        { id: 'ngung_dong', name: 'Time Stasis', desc: 'Hard Drop (Space) will make the next block float for 2 seconds without falling.', tier: 'prismatic', icon: '⏳' }
+        { id: 'ngung_dong', name: 'Time Stasis', desc: 'Hard Drop (Space) will make the next block float for 2 seconds without falling.', tier: 'prismatic', icon: '⏳' },
+        { id: 'phuong_hoang', name: 'Phoenix Rebirth', desc: 'Once per game, survive a top-out by clearing the bottom 6 rows.', tier: 'prismatic', icon: '🔥' }
     ]
 };
 
@@ -32,6 +36,28 @@ const TIER_COLORS = {
 
 export function getAugmentTierColor(tier) {
     return TIER_COLORS[tier] || '#00f3ff';
+}
+
+export function findAugmentById(id) {
+    for (const tier of Object.keys(AUGMENTS_DATABASE)) {
+        const match = AUGMENTS_DATABASE[tier].find(item => item.id === id);
+        if (match) return match;
+    }
+    return null;
+}
+
+export function getVisibleNextCount(baseCount, hasAugmentFn) {
+    if (!hasAugmentSafe(hasAugmentFn, 'tam_nhin')) {
+        return baseCount;
+    }
+    return baseCount === 0 ? 1 : 2;
+}
+
+export function getMovementTimingFor(hasAugmentFn) {
+    if (hasAugmentSafe(hasAugmentFn, 'gang_tay')) {
+        return { das: 85, arr: 18 };
+    }
+    return { das: 160, arr: 45 };
 }
 
 const CLEAR_LABELS = {
