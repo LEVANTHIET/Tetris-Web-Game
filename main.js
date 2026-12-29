@@ -41,6 +41,7 @@ function showNextAugment(app) {
         return;
     }
     const tier = app.pendingAugmentTiers.shift();
+    app.controls.clearHeldKeys();
     setPausedState(app, true);
     app.audio.pauseGameplayMusic();
     app.screens.openAugmentModal(tier, (augment) => {
@@ -51,6 +52,7 @@ function showNextAugment(app) {
 
 function handleGameOver(app) {
     stopLoops(app);
+    app.controls.clearHeldKeys();
     app.audio.pauseGameplayMusic();
     app.audio.playGameOver();
     const snap = app.engine.getSnapshot();
@@ -62,9 +64,10 @@ function handleGameOver(app) {
 function runGameFrame(app, timestamp = 0) {
     const snap = app.engine.getSnapshot(timestamp);
     if (snap.gameOver) return;
-    const deltaMs = timestamp - app.lastTime;
+    const deltaMs = Math.max(0, Math.min(timestamp - app.lastTime, 100));
     app.lastTime = timestamp;
     if (!app.isPaused) {
+        app.controls.update(deltaMs);
         app.engine.tickFrame(deltaMs, timestamp);
         app.renderer.render(app.engine.getSnapshot(timestamp));
     }
@@ -89,6 +92,7 @@ function setGameMode(app, arg1, extremeFlag, modeName) {
 function startTetrisGame(app) {
     stopLoops(app);
     app.pendingAugmentTiers = [];
+    app.controls.clearHeldKeys();
     setPausedState(app, false);
     app.renderer.resetEffects();
     app.screens.hidePauseModal();
@@ -119,6 +123,7 @@ function pauseGame(app) {
     const snap = app.engine.getSnapshot();
     if (snap.gameOver || !app.screens.isGameScreenActive()) return;
     if (app.screens.isAugmentModalOpen() || app.screens.isQuitConfirmOpen()) return;
+    app.controls.clearHeldKeys();
     setPausedState(app, true);
     app.audio.pauseGameplayMusic();
     app.screens.showPauseModal();
@@ -143,6 +148,7 @@ function togglePause(app) {
 function quitGame(app) {
     stopLoops(app);
     app.pendingAugmentTiers = [];
+    app.controls.clearHeldKeys();
     setPausedState(app, false);
     app.screens.hidePauseModal();
     app.screens.closeAugmentModal();
@@ -188,7 +194,7 @@ function createScreenHandlers(app) {
         onTogglePause: () => togglePause(app),
         onResume: () => resumeGame(app),
         onRestart: () => startTetrisGame(app),
-        onOpenQuitModal: () => { setPausedState(app, true); app.audio.pauseGameplayMusic(); },
+        onOpenQuitModal: () => { app.controls.clearHeldKeys(); setPausedState(app, true); app.audio.pauseGameplayMusic(); },
         onConfirmQuit: () => quitGame(app),
         onCancelQuit: () => resumeGame(app),
         onLoadLeaderboard: (mode) => app.firebase.loadLeaderboard(mode),
@@ -237,6 +243,7 @@ function bootstrap() {
     app.controls = createControlsManager({
         onButtonClick: () => app.audio.playClick(),
         onError: (msg) => app.screens.showError(msg),
+        getMovementTiming: () => app.engine.getMovementTiming(),
         onAction: (action) => { executeAction(app.engine, action); app.renderer.renderStatic(app.engine.getSnapshot()); },
         onPauseKey: (key) => handlePauseKey(app, key),
         isGameActive: () => app.screens.isGameScreenActive(),

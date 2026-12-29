@@ -1,17 +1,13 @@
-const KEY_DISPLAY_NAMES = {
-    ' ': 'SPACE',
-    ArrowLeft: 'LEFT',
-    ArrowRight: 'RIGHT',
-    ArrowUp: 'UP',
-    ArrowDown: 'DOWN'
-};
-
+const KEY_DISPLAY_NAMES = { ' ': 'SPACE', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', ArrowUp: 'UP', ArrowDown: 'DOWN' };
+const NON_REPEAT_ACTIONS = new Set(['rotate', 'drop', 'hold']);
+const HORIZONTAL_DIRS = { left: -1, right: 1 };
 const CONTROL_FIELDS = [
     { action: 'left', storageKey: 'keyLeft', fallback: 'ArrowLeft', btnId: 'btnKeyLeft', instId: 'instLeft' },
     { action: 'right', storageKey: 'keyRight', fallback: 'ArrowRight', btnId: 'btnKeyRight', instId: 'instRight' },
     { action: 'down', storageKey: 'keyDown', fallback: 'ArrowDown', btnId: 'btnKeyDown', instId: 'instDown' },
     { action: 'rotate', storageKey: 'keyRotate', fallback: 'r', btnId: 'btnKeyRotate', instId: 'instRotate' },
-    { action: 'drop', storageKey: 'keyDrop', fallback: ' ', btnId: 'btnKeyDrop', instId: 'instDrop' }
+    { action: 'drop', storageKey: 'keyDrop', fallback: ' ', btnId: 'btnKeyDrop', instId: 'instDrop' },
+    { action: 'hold', storageKey: 'keyHold', fallback: 'c', btnId: 'btnKeyHold', instId: 'instHold' }
 ];
 
 export function getDefaultKeys() {
@@ -21,47 +17,26 @@ export function getDefaultKeys() {
 }
 
 export function validateKeybindUpdate(currentKeys, actionName, newKey) {
-    if (isCancelBindKey(newKey)) {
-        return { status: 'cancel', conflictAction: null };
-    }
+    if (newKey === 'Escape') return { status: 'cancel', conflictAction: null };
     const target = String(newKey).toLowerCase();
     const conflictAction = Object.keys(currentKeys).find(
         (action) => action !== actionName && String(currentKeys[action]).toLowerCase() === target
     );
-    if (conflictAction) {
-        return { status: 'duplicate', conflictAction };
-    }
-    return { status: 'ok', conflictAction: null };
+    return conflictAction ? { status: 'duplicate', conflictAction } : { status: 'ok', conflictAction: null };
 }
 
-export function isDuplicateKey(gameKeys, actionName, candidateKey) {
-    return validateKeybindUpdate(gameKeys, actionName, candidateKey).status === 'duplicate';
-}
+export const isDuplicateKey = (keys, action, key) => validateKeybindUpdate(keys, action, key).status === 'duplicate';
+export const isCancelBindKey = (key) => key === 'Escape';
 
-export function isCancelBindKey(key) {
-    return key === 'Escape';
-}
-
-function formatKeyName(key) {
-    return KEY_DISPLAY_NAMES[key] || String(key).toUpperCase();
-}
+const formatKeyName = (key) => KEY_DISPLAY_NAMES[key] || String(key).toUpperCase();
+const setElementText = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
+const storageKeyForAction = (action) => (CONTROL_FIELDS.find((f) => f.action === action) || {}).storageKey || null;
+const findMatchingAction = (lower, keys) => (CONTROL_FIELDS.find(({ action }) => keys[action].toLowerCase() === lower) || {}).action || null;
 
 function loadKeysFromStorage() {
     const keys = {};
-    CONTROL_FIELDS.forEach(({ action, storageKey, fallback }) => {
-        keys[action] = localStorage.getItem(storageKey) || fallback;
-    });
+    CONTROL_FIELDS.forEach(({ action, storageKey, fallback }) => { keys[action] = localStorage.getItem(storageKey) || fallback; });
     return keys;
-}
-
-function storageKeyForAction(action) {
-    const found = CONTROL_FIELDS.find((field) => field.action === action);
-    return found ? found.storageKey : null;
-}
-
-function setElementText(id, text) {
-    const el = document.getElementById(id);
-    if (el) el.innerText = text;
 }
 
 function syncControlUI(gameKeys) {
@@ -78,11 +53,6 @@ function isTypingTarget(target) {
     return tag === 'INPUT' || tag === 'TEXTAREA';
 }
 
-function findMatchingAction(pressedLower, gameKeys) {
-    const match = CONTROL_FIELDS.find(({ action }) => gameKeys[action].toLowerCase() === pressedLower);
-    return match ? match.action : null;
-}
-
 function isPauseTrigger(event, gameKeys) {
     if (event.key === 'Escape') return true;
     const isPBound = Object.values(gameKeys).some((k) => k.toLowerCase() === 'p');
@@ -96,35 +66,73 @@ function styleKeyButton(btn, text, color, isListening) {
     btn.style.borderColor = color;
 }
 
-function setListeningState(state, value) {
-    state.listening = value;
-    window.isListeningForKey = value;
+function clearRepeatState(repeat) {
+    repeat.heldDirs = [];
+    repeat.activeDir = 0;
+    repeat.dasElapsed = 0;
+    repeat.arrElapsed = 0;
+    repeat.dasSatisfied = false;
 }
 
-function finishKeyCapture(state, btn, actionName, captureFn, keyToShow) {
+function pressHorizontalDir(repeat, dir) {
+    if (!repeat.heldDirs.includes(dir)) repeat.heldDirs.push(dir);
+    repeat.activeDir = dir;
+    repeat.dasElapsed = 0;
+    repeat.arrElapsed = 0;
+    repeat.dasSatisfied = false;
+}
+
+function releaseHorizontalDir(repeat, dir) {
+    repeat.heldDirs = repeat.heldDirs.filter((item) => item !== dir);
+    repeat.activeDir = repeat.heldDirs.length > 0 ? repeat.heldDirs[repeat.heldDirs.length - 1] : 0;
+    repeat.dasElapsed = 0;
+    repeat.arrElapsed = 0;
+    repeat.dasSatisfied = false;
+}
+
+function stepHorizontalRepeat(repeat, deltaMs, timing, onStep) {
+    if (repeat.activeDir === 0 || deltaMs <= 0) return;
+    const das = Math.max(0, timing.das || 160);
+    const arr = Math.max(1, timing.arr || 45);
+    const action = repeat.activeDir < 0 ? 'left' : 'right';
+    if (!repeat.dasSatisfied) {
+        repeat.dasElapsed += deltaMs;
+        if (repeat.dasElapsed < das) return;
+        repeat.dasSatisfied = true;
+        repeat.arrElapsed = repeat.dasElapsed - das;
+        onStep(action);
+    } else {
+        repeat.arrElapsed += deltaMs;
+    }
+    let steps = 0;
+    while (repeat.arrElapsed >= arr && steps < 10) {
+        repeat.arrElapsed -= arr;
+        onStep(action);
+        steps += 1;
+    }
+}
+
+function finishKeyCapture(state, btn, captureFn, keyToShow) {
     styleKeyButton(btn, formatKeyName(keyToShow), 'var(--neon-purple)', false);
     syncControlUI(state.gameKeys);
     document.removeEventListener('keydown', captureFn);
-    setListeningState(state, false);
+    state.listening = false;
+    window.isListeningForKey = false;
 }
 
 function applyCapturedKey(state, btn, actionName, event, captureFn) {
     event.preventDefault();
     const prevKey = state.gameKeys[actionName];
     const check = validateKeybindUpdate(state.gameKeys, actionName, event.key);
-    if (check.status === 'cancel') {
-        finishKeyCapture(state, btn, actionName, captureFn, prevKey);
-        return;
-    }
+    if (check.status === 'cancel') return finishKeyCapture(state, btn, captureFn, prevKey);
     if (check.status === 'duplicate') {
         state.opts.onError(`Key "${formatKeyName(event.key)}" is already assigned to "${check.conflictAction.toUpperCase()}"!`);
-        finishKeyCapture(state, btn, actionName, captureFn, prevKey);
-        return;
+        return finishKeyCapture(state, btn, captureFn, prevKey);
     }
     const storageKey = storageKeyForAction(actionName);
     state.gameKeys[actionName] = event.key;
     if (storageKey) localStorage.setItem(storageKey, event.key);
-    finishKeyCapture(state, btn, actionName, captureFn, event.key);
+    finishKeyCapture(state, btn, captureFn, event.key);
 }
 
 function bindKeyButton(state, btnId, actionName) {
@@ -133,7 +141,8 @@ function bindKeyButton(state, btnId, actionName) {
     btn.addEventListener('click', () => {
         if (state.listening) return;
         state.opts.onButtonClick();
-        setListeningState(state, true);
+        state.listening = true;
+        window.isListeningForKey = true;
         styleKeyButton(btn, 'PRESS KEY...', 'var(--neon-red)', true);
         const capture = (event) => applyCapturedKey(state, btn, actionName, event, capture);
         document.addEventListener('keydown', capture);
@@ -155,38 +164,57 @@ function bindResetKeysButton(state) {
     });
 }
 
-function canCheckPause(state, event, active) {
-    if (!active || state.opts.isGameOver() || state.listening) return false;
-    return !isTypingTarget(event.target) && !event.repeat;
+function canAcceptGameInput(state) {
+    return state.opts.isGameActive() && !state.opts.isGameOver() && !state.opts.isPaused() && !state.listening;
 }
 
 function handleKeydown(state, event) {
     const active = state.opts.isGameActive();
-    if (active && Object.values(state.gameKeys).includes(event.key)) {
+    if (active && Object.values(state.gameKeys).includes(event.key)) event.preventDefault();
+    const canPause = active && !state.opts.isGameOver() && !state.listening && !isTypingTarget(event.target) && !event.repeat;
+    if (canPause && isPauseTrigger(event, state.gameKeys)) {
         event.preventDefault();
-    }
-    if (canCheckPause(state, event, active) && isPauseTrigger(event, state.gameKeys)) {
-        event.preventDefault();
+        clearRepeatState(state.repeat);
         state.opts.onPauseKey(event.key);
         return;
     }
-    if (!active || state.opts.isGameOver() || state.opts.isPaused() || state.listening) return;
+    if (!canAcceptGameInput(state)) return;
     const action = findMatchingAction(event.key.toLowerCase(), state.gameKeys);
-    if (action) state.opts.onAction(action);
+    if (!action) return;
+    if (HORIZONTAL_DIRS[action]) {
+        if (event.repeat) return;
+        pressHorizontalDir(state.repeat, HORIZONTAL_DIRS[action]);
+        state.opts.onAction(action);
+        return;
+    }
+    if (NON_REPEAT_ACTIONS.has(action) && event.repeat) return;
+    state.opts.onAction(action);
+}
+
+function handleKeyup(state, event) {
+    const action = findMatchingAction(event.key.toLowerCase(), state.gameKeys);
+    if (action && HORIZONTAL_DIRS[action]) releaseHorizontalDir(state.repeat, HORIZONTAL_DIRS[action]);
+}
+
+function normalizeOptions(options) {
+    const defaults = {
+        onAction: () => {},
+        onPauseKey: () => {},
+        onButtonClick: () => {},
+        onError: () => {},
+        getMovementTiming: () => ({ das: 160, arr: 45 }),
+        isGameActive: () => false,
+        isGameOver: () => false,
+        isPaused: () => false
+    };
+    return { ...defaults, ...options };
 }
 
 export function createControlsManager(options = {}) {
     const state = {
-        opts: {
-            onAction: options.onAction || (() => {}),
-            onPauseKey: options.onPauseKey || (() => {}),
-            onButtonClick: options.onButtonClick || (() => {}),
-            onError: options.onError || (() => {}),
-            isGameActive: options.isGameActive || (() => false),
-            isGameOver: options.isGameOver || (() => false),
-            isPaused: options.isPaused || (() => false)
-        },
+        opts: normalizeOptions(options),
         gameKeys: loadKeysFromStorage(),
+        repeat: { heldDirs: [], activeDir: 0, dasElapsed: 0, arrElapsed: 0, dasSatisfied: false },
         listening: false
     };
     window.gameKeys = state.gameKeys;
@@ -197,7 +225,15 @@ export function createControlsManager(options = {}) {
             CONTROL_FIELDS.forEach(({ btnId, action }) => bindKeyButton(state, btnId, action));
             bindResetKeysButton(state);
             document.addEventListener('keydown', (event) => handleKeydown(state, event));
+            document.addEventListener('keyup', (event) => handleKeyup(state, event));
+            window.addEventListener('blur', () => clearRepeatState(state.repeat));
+            document.addEventListener('visibilitychange', () => { if (document.hidden) clearRepeatState(state.repeat); });
         },
+        update: (deltaMs) => {
+            if (!canAcceptGameInput(state)) return clearRepeatState(state.repeat);
+            stepHorizontalRepeat(state.repeat, deltaMs, state.opts.getMovementTiming(), state.opts.onAction);
+        },
+        clearHeldKeys: () => clearRepeatState(state.repeat),
         syncUI: () => syncControlUI(state.gameKeys),
         getKeys: () => ({ ...state.gameKeys }),
         isListening: () => state.listening

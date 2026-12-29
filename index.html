@@ -80,12 +80,17 @@
                     <button id="btnBackFromGame" class="btn-red" style="width: 100%; margin: 0;">QUIT GAME</button>
                 </div>
                 <div class="panel-box">
+                    <h3>HOLD BLOCK</h3>
+                    <canvas id="holdBoard" class="preview-box" width="120" height="120"></canvas>
+                </div>
+                <div class="panel-box">
                     <h3>INSTRUCTIONS</h3>
                     <p><span id="instLeft" style="color: var(--neon-cyan);">LEFT</span> - Move Left</p>
                     <p><span id="instRight" style="color: var(--neon-cyan);">RIGHT</span> - Move Right</p>
                     <p><span id="instDown" style="color: var(--neon-cyan);">DOWN</span> - Move Down</p>
                     <p><span id="instRotate" style="color: var(--neon-purple);">R</span> - Rotate</p>
                     <p><span id="instDrop" style="color: var(--neon-red);">SPACE</span> - Drop</p>
+                    <p><span id="instHold" style="color: var(--neon-green);">C</span> - Hold</p>
                     <p><span id="instPause" style="color: var(--neon-cyan);">P / ESC</span> - Pause</p>
                 </div>
             </div>
@@ -222,6 +227,8 @@
                         class="key-btn">R</button></div>
                 <div class="setting-row"><span class="setting-label">DROP (HARD)</span><button id="btnKeyDrop"
                         class="key-btn">Space</button></div>
+                <div class="setting-row"><span class="setting-label">HOLD</span><button id="btnKeyHold"
+                        class="key-btn">C</button></div>
                 <button id="btnResetKeys" class="key-btn" style="width: 100%; margin-top: 10px;">RESET DEFAULTS</button>
             </div>
             <button id="btnCloseSettings"

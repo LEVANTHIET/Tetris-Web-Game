@@ -43,21 +43,13 @@ function getModeConfig(modeName) {
 function resetRunState(state) {
     const config = getModeConfig(state.modeName);
     Object.assign(state, {
-        board: createEmptyBoard(),
-        baseDropSpeed: config.baseDropSpeed,
-        currentDropSpeed: config.baseDropSpeed,
-        dropCounter: 0,
-        activePiece: null,
-        nextPieces: [],
-        holdPieces: [],
-        lastActionWasRotate: false,
-        comboCount: 0,
-        pieceCount: 0,
-        score: 0,
-        timeElapsed: 0,
-        gameOver: false,
-        activeAugments: [],
-        augmentStage: 0
+        board: createEmptyBoard(), baseDropSpeed: config.baseDropSpeed,
+        currentDropSpeed: config.baseDropSpeed, dropCounter: 0,
+        activePiece: null, nextPieces: [], holdPieces: [],
+        maxHoldSlots: MAX_HOLD_SLOTS, holdsUsedThisTurn: 0,
+        lastActionWasRotate: false, comboCount: 0, pieceCount: 0,
+        score: 0, timeElapsed: 0, gameOver: false,
+        activeAugments: [], augmentStage: 0
     });
 }
 
@@ -130,6 +122,7 @@ function lockAndSpawn(state, hasAugmentFn, callbacks) {
         return;
     }
     handleLineClear(state, result, hasAugmentFn, callbacks);
+    state.holdsUsedThisTurn = 0;
     spawnNextPiece(state, hasAugmentFn);
     const spawned = state.activePiece;
     if (hasCollision(state.board, spawned.x, spawned.y, spawned.matrix)) {
@@ -198,6 +191,27 @@ function executeRotate(state, dir) {
     return true;
 }
 
+function executeHold(state, hasAugment, callbacks) {
+    if (state.gameOver || !state.activePiece || state.holdsUsedThisTurn >= 1) return false;
+    const currentType = state.activePiece.type;
+    state.holdsUsedThisTurn += 1;
+    if (state.dropCounter > 0) state.dropCounter = 0;
+    if (state.holdPieces.length === 0) {
+        state.holdPieces.push(createPieceState(currentType));
+        spawnNextPiece(state, hasAugment);
+    } else {
+        const held = state.holdPieces.shift();
+        state.holdPieces.push(createPieceState(currentType));
+        state.activePiece = createPieceState(held.type);
+        state.lastActionWasRotate = false;
+    }
+    const spawned = state.activePiece;
+    if (hasCollision(state.board, spawned.x, spawned.y, spawned.matrix)) {
+        triggerGameOver(state, callbacks);
+    }
+    return true;
+}
+
 function advanceFrame(state, deltaMs, hasAugment, callbacks) {
     if (state.gameOver || !Number.isFinite(deltaMs) || deltaMs <= 0) return;
     state.dropCounter += deltaMs;
@@ -246,7 +260,7 @@ function buildSnapshot(state) {
         nextPieces: state.nextPieces.map(clonePiece),
         visibleNextCount: config.visibleNextCount,
         holdPieces: state.holdPieces.map(clonePiece),
-        maxHoldSlots: MAX_HOLD_SLOTS,
+        maxHoldSlots: state.maxHoldSlots,
         score: state.score,
         modeName: state.modeName,
         timeDisplay: formatTime(state.timeElapsed),
@@ -272,7 +286,7 @@ export function createGameEngine(callbacks = {}) {
         softDrop: () => tryMovePiece(state, 0, 1),
         hardDrop: () => executeHardDrop(state, hasAugment, callbacks),
         rotate: (dir = 1) => executeRotate(state, dir),
-        hold: () => false,
+        hold: () => executeHold(state, hasAugment, callbacks),
         tickFrame: deltaMs => advanceFrame(state, deltaMs, hasAugment, callbacks),
         tickSecond: () => advanceSecond(state),
         selectAugment: augmentId => chooseAugment(state, augmentId, callbacks),

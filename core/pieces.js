@@ -2,12 +2,27 @@ export const PIECE_TYPES = ['I', 'J', 'L', 'O', 'T', 'S', 'Z'];
 export const SINGLE_TYPE = 'SINGLE';
 
 const BOARD_WIDTH = 10;
-const BASIC_KICKS = [
-    [0, 0],
-    [-1, 0],
-    [1, 0],
-    [0, -1]
-];
+export const JLSTZ_KICKS = {
+    '0>1': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+    '1>0': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+    '1>2': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+    '2>1': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+    '2>3': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+    '3>2': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+    '3>0': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+    '0>3': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]]
+};
+
+export const I_KICKS = {
+    '0>1': [[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]],
+    '1>0': [[0, 0], [2, 0], [-1, 0], [2, -1], [-1, 2]],
+    '1>2': [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]],
+    '2>1': [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]],
+    '2>3': [[0, 0], [2, 0], [-1, 0], [2, -1], [-1, 2]],
+    '3>2': [[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]],
+    '3>0': [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]],
+    '0>3': [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]]
+};
 
 const PIECE_TEMPLATES = {
     I: {
@@ -45,8 +60,8 @@ const PIECE_TEMPLATES = {
     T: {
         color: 'purple',
         matrix: [
-            [1, 1, 1],
             [0, 1, 0],
+            [1, 1, 1],
             [0, 0, 0]
         ]
     },
@@ -130,14 +145,24 @@ export function createPieceState(type) {
     };
 }
 
+function getKickOffsets(type, fromRot, toRot) {
+    if (type === 'O' || type === SINGLE_TYPE) {
+        return [[0, 0]];
+    }
+    const table = type === 'I' ? I_KICKS : JLSTZ_KICKS;
+    return table[`${fromRot}>${toRot}`] || [[0, 0]];
+}
+
 export function rotatePieceSRS(board, pieceState, dir, hasCollisionFn) {
     const step = dir < 0 ? -1 : 1;
-    const nextRotation = (pieceState.rotationIndex + step + 4) % 4;
+    const fromRotation = pieceState.rotationIndex;
+    const nextRotation = (fromRotation + step + 4) % 4;
     const def = getPieceDefinition(pieceState.type);
     const nextMatrix = def.states[nextRotation];
+    const kicks = getKickOffsets(pieceState.type, fromRotation, nextRotation);
 
-    for (let kickIndex = 0; kickIndex < BASIC_KICKS.length; kickIndex++) {
-        const [dx, dy] = BASIC_KICKS[kickIndex];
+    for (let kickIndex = 0; kickIndex < kicks.length; kickIndex++) {
+        const [dx, dy] = kicks[kickIndex];
         const nextX = pieceState.x + dx;
         const nextY = pieceState.y + dy;
         if (!hasCollisionFn(board, nextX, nextY, nextMatrix)) {
