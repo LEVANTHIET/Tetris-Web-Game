@@ -344,6 +344,13 @@ input:focus {
     color: var(--neon-cyan);
 }
 
+.tab-btn:hover,
+.tab-btn.active:hover {
+    opacity: 1;
+    background: var(--neon-cyan);
+    color: var(--bg-dark);
+}
+
 .leaderboard-table {
     width: 100%;
     max-width: 600px;

@@ -251,8 +251,12 @@ async function fetchLeaderboard(screens, mode) {
         const count = appendLeaderboardRows(tbody, snapshot, scoreField, timeField);
         if (count === 0) renderStatusRow(tbody, 'Chưa có kỷ lục nào được ghi nhận ở chế độ này!', '#666');
     } catch (error) {
+        const isDenied = error && error.code === 'permission-denied';
+        const message = isDenied
+            ? 'Cần đăng nhập hoặc triển khai firestore.rules để xem bảng xếp hạng!'
+            : 'Lỗi kết nối máy chủ!';
         console.error('Lỗi tải Leaderboard: ', error);
-        renderStatusRow(tbody, 'Lỗi kết nối máy chủ!', 'var(--neon-red)');
+        renderStatusRow(tbody, message, 'var(--neon-red)');
     }
 }
 
