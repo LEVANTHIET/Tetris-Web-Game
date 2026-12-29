@@ -6,495 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neon Tetris</title>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-dark: #0D0E15;
-            --neon-red: #ff003c;
-            --neon-cyan: #00f3ff;
-            --neon-purple: #bc13fe;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            background-color: #000;
-            color: #fff;
-            font-family: 'Press Start 2P', cursive;
-            overflow: hidden;
-        }
-
-        #bgVideo {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            object-fit: cover;
-            z-index: 0;
-            transition: filter 0.8s ease;
-            image-rendering: pixelated;
-            image-rendering: crisp-edges;
-        }
-
-        .blur-bg {
-            filter: blur(8px) brightness(0.4);
-        }
-
-        .screen {
-            min-height: 100vh;
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-            border-bottom: 2px dashed #222;
-            position: relative;
-            z-index: 10;
-        }
-
-        h1 {
-            font-size: 5rem;
-            margin-bottom: 2rem;
-            text-align: center;
-            color: #fff;
-            text-shadow:
-                0 0 5px #fff,
-                0 0 10px #fff,
-                0 0 20px var(--neon-cyan),
-                0 0 40px var(--neon-cyan),
-                0 0 80px var(--neon-cyan);
-        }
-
-        .glow-red {
-            text-shadow: 0 0 5px #fff, 0 0 10px var(--neon-red), 0 0 20px var(--neon-red), 0 0 40px var(--neon-red);
-        }
-
-        .glow-cyan {
-            text-shadow: 0 0 5px #fff, 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan);
-        }
-
-        .glow-purple {
-            color: #fff;
-            text-shadow: 0 0 5px #fff, 0 0 10px var(--neon-purple), 0 0 20px var(--neon-purple), 0 0 40px var(--neon-purple);
-        }
-
-        button {
-            background: transparent;
-            color: #fff;
-            font-family: 'Press Start 2P', cursive;
-            font-size: 1rem;
-            padding: 15px 30px;
-            margin: 10px;
-            border: 2px solid var(--neon-cyan);
-            border-radius: 5px;
-            cursor: pointer;
-            text-transform: uppercase;
-            transition: 0.3s;
-            box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);
-        }
-
-        button:hover {
-            background: var(--neon-cyan);
-            color: var(--bg-dark);
-            box-shadow: 0 0 20px var(--neon-cyan), inset 0 0 20px var(--neon-cyan);
-        }
-
-        button.btn-red {
-            border-color: var(--neon-red);
-            box-shadow: 0 0 10px var(--neon-red), inset 0 0 10px var(--neon-red);
-        }
-
-        button.btn-red:hover {
-            background: var(--neon-red);
-            color: #fff;
-            box-shadow: 0 0 20px var(--neon-red), inset 0 0 20px var(--neon-red);
-        }
-
-        button.btn-purple {
-            border-color: var(--neon-purple);
-            box-shadow: 0 0 10px var(--neon-purple), inset 0 0 10px var(--neon-purple);
-        }
-
-        button.btn-purple:hover {
-            background: var(--neon-purple);
-            color: #fff;
-            box-shadow: 0 0 20px var(--neon-purple), inset 0 0 20px var(--neon-purple);
-        }
-
-        .auth-panel {
-            background: rgba(0, 0, 0, 0.5);
-            padding: 40px;
-            border: 2px solid var(--neon-purple);
-            border-radius: 10px;
-            box-shadow: 0 0 20px var(--neon-purple), inset 0 0 10px var(--neon-purple);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 25px;
-        }
-
-        input {
-            background: #111;
-            color: var(--neon-cyan);
-            font-family: 'Press Start 2P', cursive;
-            font-size: 0.8rem;
-            padding: 15px;
-            border: 2px solid var(--neon-cyan);
-            border-radius: 5px;
-            width: 300px;
-            outline: none;
-            box-shadow: inset 0 0 10px rgba(0, 243, 255, 0.2);
-            transition: 0.3s;
-        }
-
-        input::placeholder {
-            color: rgba(0, 243, 255, 0.5);
-        }
-
-        input:focus {
-            box-shadow: 0 0 15px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);
-        }
-
-        .link {
-            color: var(--neon-cyan);
-            font-size: 0.6rem;
-            text-decoration: none;
-            margin-top: 10px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .link:hover {
-            color: #fff;
-            text-decoration: underline;
-            text-shadow: 0 0 5px var(--neon-cyan);
-        }
-
-        .game-wrapper {
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            gap: 50px;
-            margin-top: 30px;
-        }
-
-        .side-panel {
-            display: flex;
-            flex-direction: column;
-            gap: 30px;
-        }
-
-        .panel-box {
-            border: 2px solid var(--neon-purple);
-            padding: 20px;
-            border-radius: 5px;
-            box-shadow: 0 0 15px var(--neon-purple), inset 0 0 10px var(--neon-purple);
-            background: rgba(0, 0, 0, 0.6);
-            text-align: center;
-            min-width: 200px;
-        }
-
-        .panel-box h3 {
-            font-size: 0.8rem;
-            margin-bottom: 20px;
-            color: var(--neon-cyan);
-            text-shadow: 0 0 10px var(--neon-cyan);
-        }
-
-        .panel-box p {
-            font-size: 0.7rem;
-            line-height: 2.5;
-            color: #ccc;
-        }
-
-        .custom-alert-box {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background-color: rgba(0, 0, 0, 0.9);
-            border: 2px solid var(--neon-red);
-            box-shadow: 0 0 15px var(--neon-red), inset 0 0 10px var(--neon-red);
-            padding: 15px 20px;
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            border-radius: 5px;
-            font-family: 'Press Start 2P', cursive;
-            color: #fff;
-            max-width: 350px;
-        }
-
-        .custom-alert-icon {
-            color: var(--neon-red);
-            font-size: 1.5rem;
-            text-shadow: 0 0 10px var(--neon-red);
-        }
-
-        .custom-alert-message {
-            flex-grow: 1;
-            font-size: 0.6rem;
-            line-height: 1.5;
-        }
-
-        .custom-alert-close {
-            background: transparent;
-            border: none;
-            color: var(--neon-red);
-            font-family: inherit;
-            font-size: 1rem;
-            cursor: pointer;
-            text-shadow: 0 0 5px var(--neon-red);
-            transition: 0.3s;
-            padding: 5px;
-        }
-
-        .custom-alert-close:hover {
-            color: #fff;
-            text-shadow: 0 0 15px var(--neon-red);
-        }
-
-        .game-board {
-            /* --- THÊM DÒNG NÀY ĐỂ TRỊ BỆNH ÉP KHUNG --- */
-            box-sizing: content-box; 
-            
-            width: 300px;
-            height: 600px;
-            border: 4px solid var(--neon-cyan);
-            box-shadow: 0 0 20px var(--neon-cyan), inset 0 0 20px var(--neon-cyan);
-            background: rgba(0, 0, 0, 0.8);
-            position: relative;
-            background-image: linear-gradient(rgba(0, 243, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 243, 255, 0.1) 1px, transparent 1px);
-            background-size: 30px 30px;
-        }
-
-        .preview-box {
-            /* --- THÊM DÒNG NÀY ĐỂ TRỊ BỆNH ÉP KHUNG --- */
-            box-sizing: content-box; 
-            
-            width: 120px;
-            height: 120px;
-            border: 2px solid var(--neon-red);
-            box-shadow: 0 0 10px var(--neon-red), inset 0 0 10px var(--neon-red);
-            margin: 0 auto;
-            background: rgba(0, 0, 0, 0.5);
-            background-image: linear-gradient(rgba(255, 0, 60, 0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 0, 60, 0.15) 1px, transparent 1px);
-            background-size: 30px 30px;
-        }
-
-        .score-value {
-            font-size: 1.5rem;
-            color: #fff;
-            margin-top: 10px;
-            display: block;
-            text-shadow: 0 0 10px #fff;
-        }
-
-        .best-score-value {
-            color: var(--neon-red);
-            text-shadow: 0 0 10px var(--neon-red), 0 0 20px var(--neon-red);
-        }
-
-        @keyframes blink {
-
-            0%,
-            100% {
-                opacity: 1;
-                text-shadow: 0 0 10px var(--neon-red), 0 0 30px var(--neon-red);
-            }
-
-            50% {
-                opacity: 0.3;
-                text-shadow: none;
-            }
-        }
-
-        .flashing {
-            animation: blink 1.5s infinite;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        .leaderboard-tabs {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-
-        .tab-btn {
-            padding: 10px 20px;
-            font-size: 0.7rem;
-            opacity: 0.5;
-            border-color: #555;
-            box-shadow: none;
-        }
-
-        .tab-btn.active {
-            opacity: 1;
-            border-color: var(--neon-cyan);
-            box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);
-            color: var(--neon-cyan);
-        }
-
-        .leaderboard-table {
-            width: 100%;
-            max-width: 600px;
-            border-collapse: collapse;
-            background: rgba(0, 0, 0, 0.7);
-            border: 2px solid var(--neon-purple);
-            box-shadow: 0 0 15px var(--neon-purple);
-            font-size: 0.7rem;
-            text-align: center;
-        }
-
-        .leaderboard-table th {
-            padding: 15px;
-            color: var(--neon-purple);
-            border-bottom: 2px dashed var(--neon-purple);
-        }
-
-        .leaderboard-table td {
-            padding: 15px;
-            color: #fff;
-            border-bottom: 1px solid #333;
-        }
-
-        .rank-1 {
-            color: #ffd700 !important;
-            text-shadow: 0 0 10px #ffd700;
-        }
-
-        .rank-2 {
-            color: #c0c0c0 !important;
-            text-shadow: 0 0 10px #c0c0c0;
-        }
-
-        .rank-3 {
-            color: #cd7f32 !important;
-            text-shadow: 0 0 10px #cd7f32;
-        }
-
-        .profile-modal {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(0, 0, 0, 0.85);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 999;
-            backdrop-filter: blur(5px);
-        }
-
-        .profile-card {
-            background: #0b0c10;
-            border: 2px solid var(--neon-purple);
-            box-shadow: 0 0 20px var(--neon-purple), inset 0 0 10px var(--neon-purple);
-            padding: 30px;
-            border-radius: 10px;
-            text-align: center;
-            width: 450px;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin: 20px 0;
-        }
-
-        .stat-box {
-            border: 1px dashed var(--neon-cyan);
-            padding: 10px;
-            background: rgba(0, 243, 255, 0.05);
-        }
-
-        /* --- HỆ THỐNG LÕI (AUGMENTS) --- */
-        .augment-card {
-            background: rgba(0, 0, 0, 0.8);
-            border: 2px solid;
-            padding: 20px;
-            border-radius: 10px;
-            width: 30%;
-            cursor: pointer;
-            transition: 0.3s;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-        }
-        .augment-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 0 20px currentColor, inset 0 0 10px currentColor;
-        }
-        .tier-silver { color: #c0c0c0; border-color: #c0c0c0; text-shadow: 0 0 10px #c0c0c0; }
-        .tier-gold { color: #ffd700; border-color: #ffd700; text-shadow: 0 0 10px #ffd700; }
-        .tier-prismatic { color: #bc13fe; border-color: #bc13fe; text-shadow: 0 0 10px #bc13fe; }
-
-        .stat-box span {
-            display: block;
-            margin-top: 10px;
-            color: var(--neon-cyan);
-        }
-
-        /* Custom Range Slider */
-        input[type=range] {
-            -webkit-appearance: none;
-            appearance: none;
-            background: transparent;
-            border: none;
-            box-shadow: none;
-            padding: 0;
-            width: 150px;
-        }
-
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 5px;
-            background: #333;
-            border-radius: 5px;
-        }
-
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            height: 15px;
-            width: 15px;
-            border-radius: 50%;
-            background: var(--neon-cyan);
-            box-shadow: 0 0 10px var(--neon-cyan);
-            margin-top: -5px;
-            cursor: pointer;
-        }
-
-        .setting-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-
-        .setting-label {
-            font-size: 0.6rem;
-            color: #ccc;
-        }
-
-        .key-btn {
-            font-size: 0.6rem;
-            padding: 8px 15px;
-            min-width: 120px;
-            border-color: var(--neon-purple);
-            color: var(--neon-purple);
-        }
-    </style>
+    <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
@@ -521,26 +33,30 @@
     </div>
 
     <div id="authScreen" class="screen hidden">
-        <div id="signInPanel" class="auth-panel">
-            <h2 class="glow-purple">SYSTEM LOGIN</h2>
-            <input type="text" id="loginEmail" placeholder="Email (or Username)">
-            <input type="password" id="loginPassword" placeholder="Password">
-            <button id="btnSignIn" class="btn-purple" style="width: 100%;">Sign In</button>
-            <a id="btnForgotPassword" class="link">Forgot Password?</a>
-            <a id="linkToSignUp" class="link" style="margin-top: 15px; color: #fff;">Don't have an account? Sign Up</a>
-        </div>
+        <div style="display: flex; flex-direction: column; gap: 15px; width: 384px; max-width: 95vw;">
+            <div id="signInPanel" class="auth-panel">
+                <h2 class="glow-purple">SYSTEM LOGIN</h2>
+                <input type="text" id="loginEmail" placeholder="Email">
+                <input type="password" id="loginPassword" placeholder="Password">
+                <button id="btnSignIn" class="btn-purple" style="width: 100%;">Sign In</button>
+                <a id="btnForgotPassword" class="link">Forgot Password?</a>
+                <a id="linkToSignUp" class="link" style="margin-top: 15px; color: #fff;">Don't have an account? Sign Up</a>
+            </div>
 
-        <div id="signUpPanel" class="auth-panel hidden">
-            <h2 class="glow-cyan">CREATE ACCOUNT</h2>
-            <input type="text" id="registerUsername" placeholder="Username (optional)">
-            <input type="email" id="registerEmail" placeholder="Email">
-            <input type="password" id="registerPassword" placeholder="Password">
-            <input type="password" id="registerConfirmPassword" placeholder="Confirm Password">
-            <button id="btnSignUp"
-                style="width: 100%; border-color: var(--neon-cyan); box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);">Sign
-                Up</button>
-            <a id="linkToSignIn" class="link" style="margin-top: 15px; color: #fff;">Already have an account? Sign
-                In</a>
+            <div id="signUpPanel" class="auth-panel hidden">
+                <h2 class="glow-cyan">CREATE ACCOUNT</h2>
+                <input type="text" id="registerUsername" placeholder="Username" maxlength="24">
+                <input type="email" id="registerEmail" placeholder="Email">
+                <input type="password" id="registerPassword" placeholder="Password">
+                <input type="password" id="registerConfirmPassword" placeholder="Confirm Password">
+                <button id="btnSignUp"
+                    style="width: 100%; border-color: var(--neon-cyan); box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);">Sign
+                    Up</button>
+                <a id="linkToSignIn" class="link" style="margin-top: 15px; color: #fff;">Already have an account? Sign
+                    In</a>
+            </div>
+
+            <button id="btnBackFromAuth" class="btn-green" style="width: 100%; margin: 0;">BACK TO MENU</button>
         </div>
     </div>
 
@@ -552,6 +68,7 @@
             <button id="btnNormal" class="btn-purple" style="width: 100%;">NORMAL</button>
             <button id="btnHard" class="btn-red" style="width: 100%;">HARD</button>
             <button id="btnExtreme" class="btn-red flashing" style="width: 100%;">EXTREME</button>
+            <button id="btnTimeAttack" class="btn-green" style="width: 100%;">TIME ATTACK (5:00)</button>
             <button id="btnBackFromMode" class="btn-green" style="width: 100%; margin-top: 20px;">BACK TO MENU</button>
         </div>
     </div>
@@ -564,12 +81,17 @@
                     <button id="btnBackFromGame" class="btn-red" style="width: 100%; margin: 0;">QUIT GAME</button>
                 </div>
                 <div class="panel-box">
+                    <h3>HOLD BLOCK</h3>
+                    <canvas id="holdBoard" class="preview-box" width="120" height="120"></canvas>
+                </div>
+                <div class="panel-box">
                     <h3>INSTRUCTIONS</h3>
                     <p><span id="instLeft" style="color: var(--neon-cyan);">LEFT</span> - Move Left</p>
                     <p><span id="instRight" style="color: var(--neon-cyan);">RIGHT</span> - Move Right</p>
                     <p><span id="instDown" style="color: var(--neon-cyan);">DOWN</span> - Move Down</p>
                     <p><span id="instRotate" style="color: var(--neon-purple);">R</span> - Rotate</p>
                     <p><span id="instDrop" style="color: var(--neon-red);">SPACE</span> - Drop</p>
+                    <p><span id="instHold" style="color: var(--neon-green);">C</span> - Hold</p>
                     <p><span id="instPause" style="color: var(--neon-cyan);">P / ESC</span> - Pause</p>
                 </div>
             </div>
@@ -615,6 +137,7 @@
             <button class="tab-btn" data-mode="NORMAL">NORMAL</button>
             <button class="tab-btn" data-mode="HARD">HARD</button>
             <button class="tab-btn" data-mode="EXTREME">EXTREME</button>
+            <button class="tab-btn" data-mode="TIME_ATTACK">TIME ATTACK</button>
         </div>
         <table class="leaderboard-table">
             <thead>
@@ -661,6 +184,9 @@
                 <div class="stat-box">
                     <p style="font-size: 0.6rem;">EXTREME</p><span id="statExtreme">0 pts | 0s</span>
                 </div>
+                <div class="stat-box stat-box-wide">
+                    <p style="font-size: 0.6rem;">TIME ATTACK</p><span id="statTimeAttack">0 pts | 0s</span>
+                </div>
             </div>
             <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
                 <button id="btnProfileResetPass" style="font-size: 0.6rem; padding: 10px;">Reset Password</button>
@@ -706,6 +232,9 @@
                         class="key-btn">R</button></div>
                 <div class="setting-row"><span class="setting-label">DROP (HARD)</span><button id="btnKeyDrop"
                         class="key-btn">Space</button></div>
+                <div class="setting-row"><span class="setting-label">HOLD</span><button id="btnKeyHold"
+                        class="key-btn">C</button></div>
+                <button id="btnResetKeys" class="key-btn" style="width: 100%; margin-top: 10px;">RESET DEFAULTS</button>
             </div>
             <button id="btnCloseSettings"
                 style="border: none; box-shadow: none; color: #888; font-size: 0.6rem; margin-top: 20px;">Close</button>
@@ -745,14 +274,11 @@
             <h2 id="augmentTitle" class="glow-cyan" style="font-size: 2rem; margin-bottom: 10px;">SYSTEM UPGRADE</h2>
             <p style="color: #ccc; font-size: 0.7rem; margin-bottom: 30px;">Choose your Augment. Game is currently paused.</p>
             <div id="augmentCards" style="display: flex; gap: 20px; justify-content: center;">
-                </div>
+            </div>
         </div>
     </div>
 
-    <script type="module" src="firebase-config.js"></script>
-    <script type="module" src="auth.js"></script>
-    <script type="module" src="game.js"></script>
-    <script src="ui.js"></script>
+    <script type="module" src="main.js"></script>
 </body>
 
 </html>
